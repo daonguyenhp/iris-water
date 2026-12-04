@@ -1,0 +1,35 @@
+﻿# T-105W — WWTP / aeration open images
+
+Date: 2026-12-04 15:06 UTC+7
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Status: **DONE**
+
+## Method
+- Wikimedia Commons API search + curated file list (aeration tank / Belebungsbecken / NARA EPA WWTP).
+- Open licenses only: CC0, CC BY, CC BY-SA, Public domain. No login / CAPTCHA bypass.
+- First burst hit HTTP 429; continued with cool-down + thumb-for-large + 6–8s pacing; finalize rebuild SOURCES.
+- Trimmed diagrams/dup/weak plant-edge shots to stay within ~20–40.
+
+## Final inventory
+- Dir: `datasets/overflow/raw/wwtp_open/`
+- Count: **39** image files (jpg/png/JPG)
+- Bytes: **59,146,142** (~56.4 MB)
+- Sidecar: `SOURCES.txt` (license + commons_page + download_url + artist per file); meta 39/39
+- License mix: Public domain 11; CC BY-SA 4.0 9; CC0 6; CC BY-SA 2.0 6; CC BY 2.0 4; CC BY-SA 3.0 3
+
+## Rate-limit / manual leftovers
+- Scarborough OGL originals (~28 MB each) deferred (429 / size) — manual if needed:
+  - https://commons.wikimedia.org/wiki/File:Aeration_tanks_at_the_Scarborough_Sewage_Disposal_Plant_(I0004239).jpg
+  - https://commons.wikimedia.org/wiki/File:Aeration_tanks_at_the_Scarborough_Sewage_Disposal_Plant_(I0004240).jpg
+  - https://commons.wikimedia.org/wiki/File:Aeration_tanks_at_the_Scarborough_Sewage_Disposal_Plant_(I0004241).jpg
+- Naivasha ponds (small) optional: https://commons.wikimedia.org/wiki/File:Naivasha_central_wastewater_treatment_plant_(ponds)_(4427167562).jpg
+
+## Artifacts
+- `datasets/overflow/raw/wwtp_open/*.jpg|png` (39)
+- `datasets/overflow/raw/wwtp_open/SOURCES.txt`
+- `datasets/overflow/raw/wwtp_open/_t105w_final.json`
+- Helper scripts left for audit: `_t105w_download.py`, `_t105w_retry.py`, `_t105w_finalize.py`
+- Log: `docs/overflow/logs/T-105W.log`
+
+## Note
+Earlier premature closeout noted 33 imgs / ~33.8 MB; this log supersedes with finalized disk count after retry + trim.

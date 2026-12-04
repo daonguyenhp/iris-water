@@ -1,0 +1,31 @@
+T-105S Wet floor / puddle open sample — CLOSEOUT
+Timestamp: 2026-12-04 14:38 UTC+7
+Status: DONE
+Canonical: .worktrees/overflow
+No captcha/login bypass attempted.
+
+## Approach
+- Reuse valid local stagnant zip (already present from T-105) instead of re-hitting Mendeley.
+- Prefer CC BY subset over Roboflow pages still lacking license (T-102 DROP list).
+
+## Zip audit (stagnant_water_wet_surface/)
+- Stagnant_water_and_Wet_surface_Dataset.zip — 36,555,626 B; ZipFile OK; 4001 entries (2000 jpeg + 2001 txt incl. classes.txt). USED.
+- Stagnant_Water_and_Wet_Surface_Dataset_1.zip — 330,384,020 B; ZipFile OK; 6034 entries. Kept as bulk; not required for sample.
+- Stagnant_Water_and_Wet_Surface_Dataset-fJZUTl.zip — locked by another process at audit; treated incomplete; ignored (no captcha bypass).
+
+## Deliverable
+Path: datasets/overflow/raw/wetfloor_open/
+- images/*.jpeg × 150 (every 13th of 2000 for spread)
+- labels/*.txt × 150 (YOLO)
+- classes.txt: water / wet surface
+- LICENSE.md (CC BY 4.0 + DOI 10.17632/y6zyrnxbfm.4 attribution)
+- SOURCE.txt
+- Total ~2.78 MB
+
+## Alternates considered (not needed)
+- Roboflow wet-floor/puddle projects without displayed license → skipped (T-102 rule).
+- Guardrail And Flod (Public Domain) / Mila Simulated → supplemental only; not used for this primary open sample.
+
+## Notes
+- Sample is a local extract from a complete CC BY zip already on disk; no new Mendeley download.
+- User may still finish/delete incomplete fJZUTl.zip manually later.

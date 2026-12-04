@@ -1,0 +1,16 @@
+T-704c false-alarm soak (VP2 self-ref ORB) — 2026-12-04 15:40:58 +0700
+assumption: VP2 loop presumed NORMAL; first VP2 frame saved as ORB reference. Alert enters = FA candidates. No ruler GT. Drift enabled (proper ref).
+calib strip_roi=[0.55, 0.65, 0.3, 0.65] overflow/warn/low_y=0.22/0.34/0.62 ref=data\overflow\reference_t704c.jpg orb_kp=800 max_drift_px=8.0 (enabled) stable_end=108 step=13 n_sample_idx=9
+interval_sec=0.75 frames=600 media_duration_sec=450.0 hours=0.125 wall_clock_sec=88.934 loops=67
+video=data\videos\Video Project 2.mp4
+status_hist={'unknown': 3, 'normal': 597}
+entries={'normal': 1, 'unknown': 1} overflow_alarm_edges=0 fault_frames=3
+unknown+calib_lost_fraction=0.005 normal_fraction=0.995
+mean_latency_ms=147.889 mean_level_pct=66.973
+false_overflow_per_hour=0.0
+false_alarm_low_per_hour=0.0
+false_warn_per_hour=0.0
+false_any_alarmish_per_hour=0.0
+error_hist_top={'none': 597, 'awaiting_recovery': 3}
+caveat: short soak (≤600 fr); first-frame ORB ref fixes T-704b insufficient_orb_matches; SPEC ≤1/h still PARTIAL vs plant.
+results_json: docs/overflow/logs/T-704c-results.json

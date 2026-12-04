@@ -1,0 +1,93 @@
+T-312 Iterate classical waterline — SYNTHETIC MAE regression
+Timestamp: 2026-12-04 14:53 UTC+7
+Status: DONE
+Canonical root: F:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model/.venv/Scripts/python.exe
+Units: tests/test_overflow_waterline.py → 6/6 PASS
+Change: hybrid row-profile peaks + global partition + polarity + column refine;
+        knobs measure.edge_margin=0.10, measure.min_col_frac=0.06
+Dataset: datasets/overflow/synthetic/levels/ (NOT official test)
+Real-level MAE: CHƯA ĐO
+
+BEFORE (T-309s baseline):
+  MAE_pixel: 58.0741
+  MAE_%: 7.6745
+  median_%: 6.0851
+  p95_%: 19.3326
+  scored_ok: 54/54
+
+AFTER (this run):
+  pairs: 54
+  scored_ok: 54
+  miss_or_fail: 0
+  bad_sidecar: 0
+  MAE_pixel (waterline_y): 2.2907
+  MAE_% (level_pct): 0.3118
+  median_pixel: 0.1500
+  median_%: 0.0184
+  p95_pixel: 14.0863
+  p95_%: 1.9594
+  mean_latency_ms: 23.512
+
+Delta MAE_%: +7.3627 (target <=5%; synthetic regression only)
+
+Honesty:
+- Synthetic NOT official acceptance. Real MAE still CHƯA ĐO.
+- Fail-safe unchanged: low-contrast -> waterline_not_found / structured error.
+
+Per-image:
+OK Belebungsbecken_-_aeration_tank_(12359229313)_lvl20_y1056.jpg: pred_y=1055.963 gt_y=1056 dy=0.037 pred_pct=64.790 gt_pct=64.788 dp=0.002 conf=0.5151 ms=72.877
+OK Belebungsbecken_-_aeration_tank_(12359229313)_lvl32_y1293.jpg: pred_y=1292.962 gt_y=1293 dy=0.038 pred_pct=56.887 gt_pct=56.886 dp=0.001 conf=0.5127 ms=74.702
+OK Belebungsbecken_-_aeration_tank_(12359229313)_lvl44_y1531.jpg: pred_y=1530.971 gt_y=1531 dy=0.029 pred_pct=48.951 gt_pct=48.95 dp=0.001 conf=0.5811 ms=65.424
+OK Belebungsbecken_-_aeration_tank_(12359229313)_lvl56_y1768.jpg: pred_y=1767.977 gt_y=1768 dy=0.023 pred_pct=41.048 gt_pct=41.047 dp=0.001 conf=0.6055 ms=70.275
+OK Belebungsbecken_-_aeration_tank_(12359229313)_lvl68_y2006.jpg: pred_y=2005.969 gt_y=2006 dy=0.031 pred_pct=33.112 gt_pct=33.111 dp=0.001 conf=0.6116 ms=69.157
+OK Belebungsbecken_-_aeration_tank_(12359229313)_lvl80_y2243.jpg: pred_y=2242.980 gt_y=2243 dy=0.020 pred_pct=25.209 gt_pct=25.208 dp=0.001 conf=0.6130 ms=65.861
+OK KlarwerkRuhleben_Belebungsbecken_lvl20_y862.jpg: pred_y=859.881 gt_y=862 dy=2.119 pred_pct=64.860 gt_pct=64.773 dp=0.087 conf=0.6325 ms=47.060
+OK KlarwerkRuhleben_Belebungsbecken_lvl32_y1055.jpg: pred_y=1054.238 gt_y=1055 dy=0.762 pred_pct=56.917 gt_pct=56.886 dp=0.031 conf=0.4511 ms=52.755
+OK KlarwerkRuhleben_Belebungsbecken_lvl44_y1249.jpg: pred_y=1248.658 gt_y=1249 dy=0.342 pred_pct=48.972 gt_pct=48.958 dp=0.014 conf=0.5406 ms=49.019
+OK KlarwerkRuhleben_Belebungsbecken_lvl56_y1443.jpg: pred_y=1442.848 gt_y=1443 dy=0.152 pred_pct=41.036 gt_pct=41.03 dp=0.006 conf=0.4995 ms=45.705
+OK KlarwerkRuhleben_Belebungsbecken_lvl68_y1637.jpg: pred_y=1636.864 gt_y=1637 dy=0.136 pred_pct=33.107 gt_pct=33.102 dp=0.005 conf=0.5249 ms=45.970
+OK KlarwerkRuhleben_Belebungsbecken_lvl80_y1830.jpg: pred_y=1829.985 gt_y=1830 dy=0.015 pred_pct=25.215 gt_pct=25.215 dp=0.000 conf=0.6053 ms=46.286
+OK Video_Project_2_0000s_lvl20_y253.jpg: pred_y=251.421 gt_y=253 dy=1.579 pred_pct=65.032 gt_pct=64.812 dp=0.220 conf=0.1847 ms=14.073
+OK Video_Project_2_0000s_lvl32_y310.jpg: pred_y=309.797 gt_y=310 dy=0.203 pred_pct=56.913 gt_pct=56.885 dp=0.028 conf=0.1405 ms=13.999
+OK Video_Project_2_0000s_lvl44_y367.jpg: pred_y=366.995 gt_y=367 dy=0.005 pred_pct=48.958 gt_pct=48.957 dp=0.001 conf=0.1343 ms=13.410
+OK Video_Project_2_0000s_lvl56_y424.jpg: pred_y=423.982 gt_y=424 dy=0.018 pred_pct=41.032 gt_pct=41.029 dp=0.003 conf=0.1608 ms=13.565
+OK Video_Project_2_0000s_lvl68_y481.jpg: pred_y=481.024 gt_y=481 dy=0.024 pred_pct=33.098 gt_pct=33.102 dp=0.004 conf=0.2250 ms=13.196
+OK Video_Project_2_0000s_lvl80_y538.jpg: pred_y=538.111 gt_y=538 dy=0.111 pred_pct=25.158 gt_pct=25.174 dp=0.016 conf=0.2543 ms=13.360
+OK Video_Project_2_0001s_lvl20_y253.jpg: pred_y=218.433 gt_y=253 dy=34.567 pred_pct=69.620 gt_pct=64.812 dp=4.808 conf=0.3699 ms=12.416
+OK Video_Project_2_0001s_lvl32_y310.jpg: pred_y=309.970 gt_y=310 dy=0.030 pred_pct=56.889 gt_pct=56.885 dp=0.004 conf=0.1324 ms=13.185
+OK Video_Project_2_0001s_lvl44_y367.jpg: pred_y=366.967 gt_y=367 dy=0.033 pred_pct=48.962 gt_pct=48.957 dp=0.005 conf=0.1305 ms=12.712
+OK Video_Project_2_0001s_lvl56_y424.jpg: pred_y=423.789 gt_y=424 dy=0.211 pred_pct=41.059 gt_pct=41.029 dp=0.030 conf=0.1483 ms=13.338
+OK Video_Project_2_0001s_lvl68_y481.jpg: pred_y=480.908 gt_y=481 dy=0.092 pred_pct=33.114 gt_pct=33.102 dp=0.012 conf=0.1757 ms=13.169
+OK Video_Project_2_0001s_lvl80_y538.jpg: pred_y=538.446 gt_y=538 dy=0.446 pred_pct=25.112 gt_pct=25.174 dp=0.062 conf=0.2322 ms=13.574
+OK Video_Project_2_0002s_lvl20_y253.jpg: pred_y=218.479 gt_y=253 dy=34.521 pred_pct=69.614 gt_pct=64.812 dp=4.802 conf=0.3389 ms=12.937
+OK Video_Project_2_0002s_lvl32_y310.jpg: pred_y=310.057 gt_y=310 dy=0.057 pred_pct=56.877 gt_pct=56.885 dp=0.008 conf=0.1401 ms=13.179
+OK Video_Project_2_0002s_lvl44_y367.jpg: pred_y=367.048 gt_y=367 dy=0.048 pred_pct=48.950 gt_pct=48.957 dp=0.007 conf=0.1383 ms=20.093
+OK Video_Project_2_0002s_lvl56_y424.jpg: pred_y=424.025 gt_y=424 dy=0.025 pred_pct=41.026 gt_pct=41.029 dp=0.003 conf=0.1481 ms=13.894
+OK Video_Project_2_0002s_lvl68_y481.jpg: pred_y=480.990 gt_y=481 dy=0.010 pred_pct=33.103 gt_pct=33.102 dp=0.001 conf=0.1565 ms=13.794
+OK Video_Project_2_0002s_lvl80_y538.jpg: pred_y=538.423 gt_y=538 dy=0.423 pred_pct=25.115 gt_pct=25.174 dp=0.059 conf=0.2092 ms=14.350
+OK Video_Project_2_0003s_lvl20_y253.jpg: pred_y=218.075 gt_y=253 dy=34.925 pred_pct=69.670 gt_pct=64.812 dp=4.858 conf=0.3544 ms=15.569
+OK Video_Project_2_0003s_lvl32_y310.jpg: pred_y=309.817 gt_y=310 dy=0.183 pred_pct=56.910 gt_pct=56.885 dp=0.025 conf=0.1260 ms=12.631
+OK Video_Project_2_0003s_lvl44_y367.jpg: pred_y=366.879 gt_y=367 dy=0.121 pred_pct=48.974 gt_pct=48.957 dp=0.017 conf=0.1301 ms=13.374
+OK Video_Project_2_0003s_lvl56_y424.jpg: pred_y=423.811 gt_y=424 dy=0.189 pred_pct=41.056 gt_pct=41.029 dp=0.026 conf=0.1261 ms=14.314
+OK Video_Project_2_0003s_lvl68_y481.jpg: pred_y=480.952 gt_y=481 dy=0.048 pred_pct=33.108 gt_pct=33.102 dp=0.006 conf=0.1793 ms=14.743
+OK Video_Project_2_0003s_lvl80_y538.jpg: pred_y=538.267 gt_y=538 dy=0.267 pred_pct=25.137 gt_pct=25.174 dp=0.037 conf=0.2371 ms=14.004
+OK Video_Project_2_0004s_lvl20_y253.jpg: pred_y=250.815 gt_y=253 dy=2.185 pred_pct=65.116 gt_pct=64.812 dp=0.304 conf=0.2064 ms=12.365
+OK Video_Project_2_0004s_lvl32_y310.jpg: pred_y=309.111 gt_y=310 dy=0.889 pred_pct=57.008 gt_pct=56.885 dp=0.123 conf=0.1649 ms=13.491
+OK Video_Project_2_0004s_lvl44_y367.jpg: pred_y=366.705 gt_y=367 dy=0.295 pred_pct=48.998 gt_pct=48.957 dp=0.041 conf=0.2038 ms=13.555
+OK Video_Project_2_0004s_lvl56_y424.jpg: pred_y=423.952 gt_y=424 dy=0.048 pred_pct=41.036 gt_pct=41.029 dp=0.007 conf=0.2082 ms=12.857
+OK Video_Project_2_0004s_lvl68_y481.jpg: pred_y=481.137 gt_y=481 dy=0.137 pred_pct=33.083 gt_pct=33.102 dp=0.019 conf=0.2221 ms=12.922
+OK Video_Project_2_0004s_lvl80_y538.jpg: pred_y=538.288 gt_y=538 dy=0.288 pred_pct=25.134 gt_pct=25.174 dp=0.040 conf=0.2386 ms=12.729
+OK Video_Project_2_0005s_lvl20_y253.jpg: pred_y=251.751 gt_y=253 dy=1.249 pred_pct=64.986 gt_pct=64.812 dp=0.174 conf=0.1919 ms=12.328
+OK Video_Project_2_0005s_lvl32_y310.jpg: pred_y=309.768 gt_y=310 dy=0.232 pred_pct=56.917 gt_pct=56.885 dp=0.032 conf=0.2436 ms=12.871
+OK Video_Project_2_0005s_lvl44_y367.jpg: pred_y=366.852 gt_y=367 dy=0.148 pred_pct=48.977 gt_pct=48.957 dp=0.020 conf=0.2640 ms=14.184
+OK Video_Project_2_0005s_lvl56_y424.jpg: pred_y=423.924 gt_y=424 dy=0.076 pred_pct=41.040 gt_pct=41.029 dp=0.011 conf=0.3119 ms=12.978
+OK Video_Project_2_0005s_lvl68_y481.jpg: pred_y=481.003 gt_y=481 dy=0.003 pred_pct=33.101 gt_pct=33.102 dp=0.001 conf=0.3363 ms=13.883
+OK Video_Project_2_0005s_lvl80_y538.jpg: pred_y=538.123 gt_y=538 dy=0.123 pred_pct=25.157 gt_pct=25.174 dp=0.017 conf=0.3392 ms=12.327
+OK Video_Project_2_0006s_lvl20_y253.jpg: pred_y=249.917 gt_y=253 dy=3.083 pred_pct=65.241 gt_pct=64.812 dp=0.429 conf=0.1681 ms=12.170
+OK Video_Project_2_0006s_lvl32_y310.jpg: pred_y=307.751 gt_y=310 dy=2.249 pred_pct=57.197 gt_pct=56.885 dp=0.312 conf=0.1662 ms=13.140
+OK Video_Project_2_0006s_lvl44_y367.jpg: pred_y=366.670 gt_y=367 dy=0.330 pred_pct=49.003 gt_pct=48.957 dp=0.046 conf=0.2160 ms=12.407
+OK Video_Project_2_0006s_lvl56_y424.jpg: pred_y=423.847 gt_y=424 dy=0.153 pred_pct=41.050 gt_pct=41.029 dp=0.021 conf=0.2359 ms=12.511
+OK Video_Project_2_0006s_lvl68_y481.jpg: pred_y=480.825 gt_y=481 dy=0.175 pred_pct=33.126 gt_pct=33.102 dp=0.024 conf=0.2493 ms=12.580
+OK Video_Project_2_0006s_lvl80_y538.jpg: pred_y=537.806 gt_y=538 dy=0.194 pred_pct=25.201 gt_pct=25.174 dp=0.027 conf=0.2370 ms=12.405
+

@@ -1,0 +1,42 @@
+T-707 Offline Packaging Checker
+Timestamp: 2026-12-04 15:25 UTC+7
+Status: DONE (PASS)
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+cwd: worktree; PYTHONPATH=worktree root; no pip install; no push; no network calls
+
+Fix: AttributeError LevelEngineResult has no attribute get
+  Cause: ephemeral analyze used result.get(...) on dataclass
+  Fix: scripts/overflow_offline_check.py uses fields / asdict / to_dict (never .get)
+
+Imports (13 modules, offline — do not call net):
+  OK src.vision.overflow_waterline
+  OK src.vision.overflow_level
+  OK src.vision.overflow_monitor
+  OK src.vision.overflow_events
+  OK src.vision.overflow_overlay
+  OK src.vision.overflow_floor
+  OK src.vision.overflow_calibration
+  OK src.vision.overflow_rules
+  OK src.vision.overflow_health
+  OK src.vision.overflow_calib_math
+  OK src.vision.overflow_temporal
+  OK src.vision.overflow_drift
+  OK src.api.overflow_routes
+  IMPORT_SUMMARY ok=13 fail=0
+
+Deps present in venv (already in requirements.txt):
+  cv2, numpy, yaml, fastapi, pydantic
+  NEW deps needed: NONE (no requirements.txt change)
+
+Minimal analyze path (synthetic strip, no net):
+  WATERLINE y=40.0 err=None conf=1.0
+  ANALYZE status=normal level_pct=62.5 err=None
+  ANALYZE_OK
+
+Unit (importlib, no pytest):
+  test_overflow_waterline 6/6 PASS
+  test_overflow_level 6/6 PASS
+  UNIT_SUMMARY pass=12 fail=0
+
+Verdict: PASS — overflow package imports + analyze/test offline; .get fixed; no new deps.

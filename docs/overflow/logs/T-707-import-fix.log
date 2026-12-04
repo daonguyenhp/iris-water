@@ -1,0 +1,27 @@
+T-707 import TypeError fix — 2026-12-04 15:26 UTC+7
+Canonical: .worktrees/overflow
+Venv: Project-monitoring-model\.venv (primary; cv2)
+
+## Symptom
+Offline import gate (socket.socket replaced with NETWORK_BLOCKED callable):
+  FAIL src.vision.overflow_monitor TypeError function() argument 'code' must be code, not str
+  FAIL src.api.overflow_routes   TypeError function() argument 'code' must be code, not str
+
+## Root cause
+Not code-builtin shadowing / FunctionType / decorator.
+Eager package __init__ + broken socket class:
+  1) src.utils.__init__ eagerly imported profiler → torch → urllib → http.client → ssl
+     ssl.py: class SSLSocket(socket) with socket.socket == function → TypeError
+  2) src.api.__init__ eagerly imported server → asyncio → ssl (same)
+  3) fastapi (overflow_routes) also needs ssl under the same harness
+
+## Fix (minimal)
+- src/utils/__init__.py → lazy __getattr__ (config/profiler/privacy/visualizer)
+- src/api/__init__.py → lazy app + _prime_ssl() so fastapi can load when socket.socket was replaced
+
+## Verify
+Offline import 13/13 OK; NETWORK_BLOCKED still active after imports.
+pytest tests/test_overflow_monitor.py tests/test_overflow_api.py → 11 passed
+(primary python + worktree site-packages for pytest)
+
+No foam/debris edits. No push.

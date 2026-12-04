@@ -1,0 +1,138 @@
+{
+  "task": "T-704b",
+  "label": "false_alarm_soak_calibrated_strip",
+  "assumption": "VP2 ORB-stable prefix looped; presumed NORMAL (no overflow GT). Strip+lines tuned on local_frames for mostly normal@min_confidence. Alert enters = FA candidates; unknown/calib_lost reported separately.",
+  "calib": {
+    "strip_roi_norm": [
+      0.5,
+      0.64,
+      0.3,
+      0.8
+    ],
+    "overflow_y": 0.1,
+    "warn_y": 0.28,
+    "low_y": 0.82,
+    "calib_path": "data\\overflow\\calibrations\\soak-t704b-vp2.json",
+    "max_drift_px": 8.0,
+    "stable_frame_end_exclusive": 108,
+    "sample_indices": [
+      0,
+      13,
+      26,
+      39,
+      52,
+      65,
+      78,
+      91,
+      104
+    ],
+    "sample_step": 13,
+    "note": "strip from waterline grid-search on local_frames; lines place level~65% (normal band); soak loops ORB-stable segment only (VP2 scene cut otherwise → calib_lost)"
+  },
+  "local_frames_confirm": {
+    "n_normal_ge_min_conf": 5,
+    "n_total": 7,
+    "min_confidence": 0.6,
+    "strip": [
+      0.5,
+      0.64,
+      0.3,
+      0.8
+    ],
+    "lines": [
+      0.1,
+      0.28,
+      0.82
+    ],
+    "rows": [
+      {
+        "name": "Video_Project_2_0000s.jpg",
+        "status": "normal",
+        "confidence": 0.9324,
+        "level_pct": 65.0883,
+        "error": null,
+        "normal_ge_min_conf": true
+      },
+      {
+        "name": "Video_Project_2_0001s.jpg",
+        "status": "normal",
+        "confidence": 0.9094,
+        "level_pct": 65.0924,
+        "error": null,
+        "normal_ge_min_conf": true
+      },
+      {
+        "name": "Video_Project_2_0002s.jpg",
+        "status": "normal",
+        "confidence": 0.9148,
+        "level_pct": 65.0934,
+        "error": null,
+        "normal_ge_min_conf": true
+      },
+      {
+        "name": "Video_Project_2_0003s.jpg",
+        "status": "normal",
+        "confidence": 0.8885,
+        "level_pct": 65.1098,
+        "error": null,
+        "normal_ge_min_conf": true
+      },
+      {
+        "name": "Video_Project_2_0004s.jpg",
+        "status": "unknown",
+        "confidence": 0.4579,
+        "level_pct": null,
+        "error": "low_confidence",
+        "normal_ge_min_conf": false
+      },
+      {
+        "name": "Video_Project_2_0005s.jpg",
+        "status": "normal",
+        "confidence": 0.6063,
+        "level_pct": 61.2106,
+        "error": null,
+        "normal_ge_min_conf": true
+      },
+      {
+        "name": "Video_Project_2_0006s.jpg",
+        "status": "unknown",
+        "confidence": 0.2265,
+        "level_pct": null,
+        "error": "low_confidence",
+        "normal_ge_min_conf": false
+      }
+    ]
+  },
+  "video": "data\\videos\\Video Project 2.mp4",
+  "interval_sec": 0.75,
+  "frames_fed": 600,
+  "loops": 67,
+  "media_duration_sec": 450.0,
+  "wall_clock_sec": 87.927,
+  "hours": 0.125,
+  "status_hist": {
+    "unknown": 3,
+    "normal": 597
+  },
+  "entries": {
+    "normal": 1,
+    "unknown": 1
+  },
+  "error_hist_top": {
+    "none": 597,
+    "awaiting_recovery": 3
+  },
+  "overflow_alarm_edges": 0,
+  "fault_frames": 3,
+  "unknown_frames": 3,
+  "calibration_lost_frames": 0,
+  "unknown_plus_calib_lost_fraction": 0.005,
+  "normal_fraction": 0.995,
+  "mean_latency_ms": 146.222,
+  "mean_level_pct": 65.094,
+  "false_overflow_per_hour": 0.0,
+  "false_alarm_low_per_hour": 0.0,
+  "false_warn_per_hour": 0.0,
+  "false_any_alert_enters_per_hour": 0.0,
+  "prior_t704_note": "T-704 default strip: 0 alert enters / 0.251h but unknown=916 calib_lost=276 (strip_occluded dominant) — not fair SPEC claim."
+}

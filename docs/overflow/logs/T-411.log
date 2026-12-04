@@ -1,0 +1,58 @@
+T-411 Backend Test Sweep
+Timestamp: 2026-12-04 14:26 UTC+7
+Status: DONE (PASS)
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+Runner: importlib + monkeypatch/tmp_path shims (no pytest required)
+
+=== PY_COMPILE ===
+OK  src/vision/overflow_calib_math.py
+OK  src/vision/overflow_calibration.py
+OK  src/vision/overflow_drift.py
+OK  src/vision/overflow_events.py
+OK  src/vision/overflow_floor.py
+OK  src/vision/overflow_health.py
+OK  src/vision/overflow_level.py
+OK  src/vision/overflow_monitor.py
+OK  src/vision/overflow_overlay.py
+OK  src/vision/overflow_rules.py
+OK  src/vision/overflow_temporal.py
+OK  src/vision/overflow_waterline.py
+OK  src/api/overflow_routes.py
+PY_COMPILE 13/13 PASS
+
+=== UNIT TESTS (13 files discovered) ===
+PASS tests.test_overflow_api: 4/4
+PASS tests.test_overflow_calibration: 7/7
+PASS tests.test_overflow_drift: 6/6
+PASS tests.test_overflow_events: 7/7
+PASS tests.test_overflow_floor: 7/7
+PASS tests.test_overflow_health: 6/6
+PASS tests.test_overflow_level: 6/6
+PASS tests.test_overflow_level_math: 7/7
+PASS tests.test_overflow_monitor: 6/6
+PASS tests.test_overflow_overlay: 5/5
+PASS tests.test_overflow_rules: 8/8
+PASS tests.test_overflow_temporal: 7/7
+PASS tests.test_overflow_waterline: 6/6
+
+TOTAL tests: 82/82 PASS  (pass=82 fail=0)
+FAILURES: none
+
+=== FIX DURING SWEEP ===
+- tests/test_overflow_api.py: `_make_client` patched `oc.resolve_calibrations_dir`
+  without restore → order-dependent FAIL on
+  `tests.test_overflow_calibration::test_resolve_dir_from_yaml` (81/82).
+- Fix: `_RestoringClient` wrapper restores original on context exit.
+- Re-run after fix → 82/82 PASS.
+
+=== GAP (follow-up; not wired this task) ===
+- `server.py` calls `ensure_overflow_monitor_started(get_frame=...)` without `persist_cb`.
+- Monitor has `_persist_cb` hook but no default binding to
+  `overflow_events.emit_overflow_event` + EventLogger.
+- Safe follow-up: pass foam-style persist_cb from server startup (needs EventLogger
+  + calibration/source), or optional monitor default adapter. Not done here
+  (needs EventLogger wiring; avoid incomplete silent emit).
+
+No foam_*/debris_* functional changes beyond existing lazy init; no push.

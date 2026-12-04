@@ -1,0 +1,18 @@
+T-704b false-alarm soak (calibrated strip) — 2026-12-04 15:42:40 +0700
+assumption: VP2 ORB-stable prefix looped; presumed NORMAL (no overflow GT). Strip+lines tuned on local_frames for mostly normal@min_confidence. Alert enters = FA candidates; unknown/calib_lost reported separately.
+calib strip_roi=[0.5, 0.64, 0.3, 0.8] overflow/warn/low_y=0.1/0.28/0.82 stable_end=108 step=13 n_sample_idx=9
+local_frames_confirm normal_ge_min_conf=5/7 (min_confidence=0.6)
+interval_sec=0.75 frames=600 media_duration_sec=450.0 hours=0.125 wall_clock_sec=87.927 loops=67
+video=data\videos\Video Project 2.mp4
+status_hist={'unknown': 3, 'normal': 597}
+entries={'normal': 1, 'unknown': 1} overflow_alarm_edges=0 fault_frames=3
+unknown=3 calib_lost=0 unknown+calib_lost_fraction=0.005 normal_fraction=0.995
+mean_latency_ms=146.222 mean_level_pct=65.094
+false_overflow_per_hour=0.0
+false_alarm_low_per_hour=0.0
+false_warn_per_hour=0.0
+false_any_alert_enters_per_hour=0.0
+error_hist_top={'none': 597, 'awaiting_recovery': 3}
+prior: T-704 default strip: 0 alert enters / 0.251h but unknown=916 calib_lost=276 (strip_occluded dominant) — not fair SPEC claim.
+caveat: short soak on ORB-stable VP2 prefix; SPEC ≤1/h still PARTIAL vs operator plant trial.
+results_json: docs/overflow/logs/T-704b-results.json

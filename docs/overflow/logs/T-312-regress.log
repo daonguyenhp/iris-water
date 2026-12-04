@@ -1,0 +1,49 @@
+T-312 Post-waterline regression
+Timestamp: 2026-12-04 14:55 UTC+7
+Canonical root: F:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model/.venv/Scripts/python.exe
+Runner: importlib + monkeypatch/tmp_path shims (no pytest required)
+
+=== UNIT TESTS (14 files discovered) ===
+PASS tests.test_overflow_api: 5/5
+PASS tests.test_overflow_calibration: 7/7
+PASS tests.test_overflow_drift: 6/6
+PASS tests.test_overflow_events: 7/7
+PASS tests.test_overflow_failsafe: 3/3
+PASS tests.test_overflow_floor: 7/7
+PASS tests.test_overflow_health: 6/6
+PASS tests.test_overflow_level: 6/6
+PASS tests.test_overflow_level_math: 7/7
+PASS tests.test_overflow_monitor: 6/6
+PASS tests.test_overflow_overlay: 5/5
+PASS tests.test_overflow_rules: 8/8
+PASS tests.test_overflow_temporal: 7/7
+PASS tests.test_overflow_waterline: 6/6
+
+TOTAL tests: 86/86 PASS  (pass=86 fail=0)
+FAILURES: none
+
+=== FAILSAFE SCRIPT (scripts/overflow_failsafe_check.py) ===
+exit_code=0
+T-706 overflow failsafe check
+cases_total=8
+cases_pass=8
+cases_fail=0
+normal_under_fault=0
+drift_calibration_lost=2
+health_unknown=3
+monitor_fault_ok=4
+  [PASS] overflow_drift/hard_camera_shift: got=calibration_lost expected=calibration_lost error=low_inlier_ratio
+  [PASS] overflow_health/dark_strip: got=unknown expected=unknown error=too_dark
+  [PASS] overflow_health/blur_strip: got=unknown expected=unknown error=too_blurry
+  [PASS] overflow_health/occluded_strip: got=unknown expected=unknown error=strip_occluded
+  [PASS] overflow_monitor/monitor_hard_shift: got=calibration_lost expected=calibration_lost error=low_inlier_ratio
+  [PASS] overflow_monitor/monitor_dark: got=unknown expected=unknown error=too_dark
+  [PASS] overflow_monitor/monitor_blur: got=unknown expected=unknown error=too_blurry
+  [PASS] overflow_monitor/monitor_occluded: got=unknown expected=unknown error=strip_occluded
+wrote docs\overflow\logs\T-706-results.json
+PASS -- zero normal under faults
+
+Status: DONE (PASS)
+Verdict: PASS — units 86/86; failsafe exit=0
+No push.

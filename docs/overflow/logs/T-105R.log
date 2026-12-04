@@ -1,0 +1,32 @@
+T-105R Small water-segmentation sample — CLOSEOUT
+Timestamp: 2026-12-04 14:40 UTC+7
+Status: DONE
+Canonical: .worktrees/overflow
+No captcha/login bypass attempted. No push.
+
+## Choice
+- Source: **MaSTr1325** (CC BY 4.0) — direct HTTPS, no login.
+- Path: `datasets/overflow/raw/water_seg_sample/`
+- Not used this pass: ROSEBUD (PURR; SD zip ~291 MB / login risk); WaterScenes (Google Drive / Baidu — login risk).
+
+## Downloads (OK)
+| File | Bytes | Entries | URL |
+|---|---:|---:|---|
+| MaSTr1325_images_512x384.zip | 22,146,120 | 1325 | https://data.vicos.si/borja/mastr1325_dataset/MaSTr1325_images_512x384.zip |
+| MaSTr1325_masks_512x384.zip | 2,070,263 | 1325 | https://data.vicos.si/borja/mastr1325_dataset/MaSTr1325_masks_512x384.zip |
+| MaSTr1325_imus_512x384.zip | 541,392 | 1326 | https://data.vicos.si/borja/mastr1325_dataset/MaSTr1325_imus_512x384.zip |
+
+TOTAL: 24,757,775 B (~23.6 MB) ≤ 300 MB. Zip integrity OK (OpenRead).
+
+## License
+- Documented: `datasets/overflow/raw/water_seg_sample/LICENSE.md`
+- License text on source page: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+- Cite: Bovcon et al., IROS 2019
+
+## Alternates (not fetched)
+- ROSEBUD: https://purr.purdue.edu/publications/4072/1 (CC0; ROSEBUD-SD.zip ~291 MB) — prefer MaSTr direct/no-login.
+- WaterScenes samples: Google Drive `gdown 1j6BxP6tpaenYl8ADa9v-kC0I_jWob4Ji` — skip (Drive login/captcha risk).
+
+## Notes
+- D-METHOD-A still defers full seg training; this is sample-only.
+- raw/ remains gitignored; LICENSE.md kept under sample path for provenance.

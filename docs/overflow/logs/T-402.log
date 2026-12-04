@@ -1,0 +1,18 @@
+T-402 Calibration Store Dev
+Timestamp: 2026-12-04 14:20 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/vision/overflow_calibration.py — SPEC 1.0 load/save per-camera; geometry validation; CalibrationError codes; atomic replace; paths.calibrations_dir
+- configs/overflow.yaml — paths.calibrations_dir: data/overflow/calibrations
+- tests/test_overflow_calibration.py — 7 unit tests (no pytest dep)
+
+Schema fields: overflow/warn/low lines, measurement_strips, optional floor_roi, reference.image_path + optional orb_descriptors_path
+
+Verification:
+- python -m py_compile overflow_calibration.py + test → OK
+- unit tests via import getattr(test_*) → ALL_PASS (7/7)
+- No foam_*/debris_* edits; no push

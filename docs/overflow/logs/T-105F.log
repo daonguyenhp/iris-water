@@ -1,0 +1,29 @@
+T-105F FloodCam/USGS sample — CLOSEOUT
+Timestamp: 2026-12-04 14:35 UTC+7
+Status: DONE (OK)
+Canonical: .worktrees/overflow
+No login/CAPTCHA; no push.
+
+## Source (DATA_SOURCES keep)
+- FloodCam (USGS): https://github.com/kalpshah18/FloodCam
+- License: US Government work / public domain
+- Keep reason: fixed-camera gauge shortlist (~8,450 frames full; 68-frame sample committed)
+
+## Download choice
+- Used committed demo sample `data/usgs/demo/` (68 frames @ 640 px) — freely downloadable via raw.githubusercontent.com.
+- Did NOT run full `build_usgs_dataset.py` (~8,450 frames / ~2 GB S3) to stay within ≤200 frames / ≤500 MB.
+
+## Result
+- Path: `datasets/overflow/raw/floodcam_sample/`
+- frames/*.jpg × 68
+- meta/demo.csv + meta/demo_README.md
+- SOURCES.txt written
+- Total bytes under floodcam_sample/: 2,814,499 B (~2.7 MB)
+- fail=0
+
+## Access
+- No login, CAPTCHA, or API key required.
+- Full dump URL (public, unused): https://usgs-nims-images.s3.amazonaws.com/overlay/… via FloodCam script.
+
+## Not BLOCKED
+Small public-domain sample available without credentials.

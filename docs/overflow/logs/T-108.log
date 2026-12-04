@@ -1,0 +1,13 @@
+T-108 — PROXY dual annotation on level_video_frames — 2026-12-04 15:21 UTC+7
+frames_dir: datasets/overflow/raw/level_video_frames
+n_frames: 46 (cap=46)
+pass_a: classical estimate_waterline center strip → annotations/level_frames_pass_a.json
+pass_b: HSV-V row-gradient peak wide strip → annotations/level_frames_pass_b.json
+reconcile: |y_a-y_b| > max(12.0px, 0.04*H) → agreement=conflict, y_final=null
+agree=6 conflict=37 missing=3
+out: datasets/overflow/annotations/level_frames_gt.json
+fields: frame, y_a, y_b, y_final, agreement, needs_ruler=true
+PROXY NOT ruler-verified — cannot close official DoD MAE alone.
+true_level_gt_exists: false
+needs_ruler_annotation: true
+status: DONE (PROXY only)

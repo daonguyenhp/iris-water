@@ -1,0 +1,19 @@
+T-408 Event Integration Dev
+Timestamp: 2026-12-04 14:21 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/vision/overflow_events.py — standalone emit helpers for monitor:
+  events_config_from_yaml (cooldown_sec), should_emit_overflow_event,
+  build_overflow_event (SPEC schema), save_overflow_evidence (overlay JPEG),
+  emit_overflow_event → EventLogger.log_event(event_type=water_level) + cooldown state
+- tests/test_overflow_events.py — 7 unit tests (schema, cooldown, escalate, evidence+sqlite)
+- Pattern read-only from foam_monitor / debris_monitor EventLogger usage; no foam/debris edits
+
+Verification:
+- python -m py_compile src/vision/overflow_events.py → OK
+- importlib tests.test_overflow_events → ALL_PASS (7/7)
+- No push

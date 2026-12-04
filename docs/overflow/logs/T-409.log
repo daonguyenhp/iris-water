@@ -1,0 +1,22 @@
+T-409 API Dev
+Timestamp: 2026-12-04 14:35 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/api/overflow_routes.py — GET status; GET/POST calibration; POST monitor; POST image; GET overlay
+  Paths: /api/vision/overflow/* (foam-style). Structured HTTPException detail {error, message}.
+- src/api/server.py — append-only overflow-router include_router + overflow-startup hook (foam/debris untouched)
+- tests/test_overflow_api.py — TestClient contract tests (importlib runner; no pytest required)
+- Note: docs/overflow/graph/CODEMAP.md missing; used docs/overflow/CODEMAP.md (sparse) + foam route style
+
+Verification:
+- python -m py_compile src/api/overflow_routes.py → OK
+- importlib tests.test_overflow_api.main() → 4/4 PASS
+- No foam_*/debris_* logic edits; no push
+
+Hooks:
+- server.py: ONE include_router + minimal ensure_overflow_monitor_started on startup (comments overflow-)
+- CODEMAP graph hooks: N/A (graph/CODEMAP.md absent); hooks appended after update_routes / after foam startup

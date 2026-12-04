@@ -1,0 +1,17 @@
+T-410 Overlay Drawer
+Timestamp: 2026-12-04 14:22 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+
+Deliverables:
+- src/vision/overflow_overlay.py — pure draw_overflow_overlay + encode_jpeg
+  Draws: overflow/warn/low lines, measurement strip polygons, level % bar,
+  status HUD; optional waterline_y; never mutates input frame
+- tests/test_overflow_overlay.py — synthetic immutability / grayscale / status /
+  missing-strip / JPEG tests
+
+Verification:
+- python -m py_compile src/vision/overflow_overlay.py → OK
+- unit tests → 5/5 PASS
+- No foam_*/debris_* edits; no push

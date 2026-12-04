@@ -1,0 +1,137 @@
+{
+  "task": "T-704",
+  "label": "false_alarm_soak_normal_footage",
+  "assumption": "Footage treated as NORMAL (no labeled overflow); any alarm_overflow/alarm_low/warn entry = false alarm candidate. Default strip calib (docs proportions); first frame = ORB reference. No ruler GT.",
+  "interval_sec": 0.75,
+  "target_sec": 900.0,
+  "wall_clock_sec": 281.632,
+  "sources": [
+    {
+      "name": "Video Project 2",
+      "kind": "video",
+      "path": "data\\videos\\Video Project 2.mp4",
+      "frames_fed": 1200,
+      "media_duration_sec": 900.0,
+      "loops": 120,
+      "status_hist": {
+        "unknown": 600,
+        "calibration_lost": 600
+      },
+      "entries": {
+        "calibration_lost": 120,
+        "unknown": 120
+      },
+      "overflow_alarm_edges": 0,
+      "fault_frames": 1200,
+      "mean_latency_ms": 183.688,
+      "mean_level_pct": null,
+      "notes": ""
+    },
+    {
+      "name": "01_livephoto_water_tank",
+      "kind": "video",
+      "path": "datasets\\overflow\\raw\\level_videos\\01_livephoto_water_tank.mp4",
+      "frames_fed": 1200,
+      "media_duration_sec": 900.0,
+      "loops": 50,
+      "status_hist": {
+        "unknown": 1101,
+        "calibration_lost": 99
+      },
+      "entries": {
+        "calibration_lost": 50,
+        "unknown": 50
+      },
+      "overflow_alarm_edges": 0,
+      "fault_frames": 1200,
+      "mean_latency_ms": 44.786,
+      "mean_level_pct": 31.692,
+      "notes": ""
+    },
+    {
+      "name": "local_frames",
+      "kind": "stills",
+      "path": "datasets\\overflow\\raw\\local_frames",
+      "frames_fed": 7,
+      "media_duration_sec": 5.25,
+      "loops": 1,
+      "status_hist": {
+        "unknown": 4,
+        "calibration_lost": 3
+      },
+      "entries": {
+        "calibration_lost": 1,
+        "unknown": 1
+      },
+      "overflow_alarm_edges": 0,
+      "fault_frames": 7,
+      "mean_latency_ms": 245.663,
+      "mean_level_pct": null,
+      "notes": ""
+    },
+    {
+      "name": "01_livephoto_water_tank",
+      "kind": "stills",
+      "path": "datasets\\overflow\\raw\\level_video_frames\\01_livephoto_water_tank",
+      "frames_fed": 24,
+      "media_duration_sec": 18.0,
+      "loops": 1,
+      "status_hist": {
+        "unknown": 23,
+        "calibration_lost": 1
+      },
+      "entries": {
+        "calibration_lost": 1,
+        "unknown": 1
+      },
+      "overflow_alarm_edges": 0,
+      "fault_frames": 24,
+      "mean_latency_ms": 70.883,
+      "mean_level_pct": 31.697,
+      "notes": ""
+    },
+    {
+      "name": "local_video_project_2",
+      "kind": "stills",
+      "path": "datasets\\overflow\\raw\\level_video_frames\\local_video_project_2",
+      "frames_fed": 7,
+      "media_duration_sec": 5.25,
+      "loops": 1,
+      "status_hist": {
+        "unknown": 4,
+        "calibration_lost": 3
+      },
+      "entries": {
+        "calibration_lost": 1,
+        "unknown": 1
+      },
+      "overflow_alarm_edges": 0,
+      "fault_frames": 7,
+      "mean_latency_ms": 197.086,
+      "mean_level_pct": null,
+      "notes": ""
+    }
+  ],
+  "agg_frames": 2400,
+  "agg_duration_sec": 1800.0,
+  "agg_status_hist": {
+    "unknown": 1701,
+    "calibration_lost": 699
+  },
+  "agg_entries": {
+    "calibration_lost": 170,
+    "unknown": 170
+  },
+  "agg_overflow_alarm_edges": 0,
+  "agg_fault_frames": 2400,
+  "false_overflow_per_hour": 0.0,
+  "false_alarm_low_per_hour": 0.0,
+  "false_warn_per_hour": 0.0,
+  "false_any_alarmish_per_hour": 0.0,
+  "stills_frames": 38,
+  "stills_duration_sec": 28.5,
+  "stills_entries": {
+    "calibration_lost": 3,
+    "unknown": 3
+  }
+}

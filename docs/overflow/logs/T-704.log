@@ -1,0 +1,43 @@
+T-704 false-alarm soak — 2026-12-04 15:28:44 +07
+assumption: Footage treated as NORMAL (no labeled overflow); any alarm_overflow/alarm_low/warn entry = false alarm candidate. Default strip calib (docs proportions); first frame = ORB reference. No ruler GT.
+interval_sec=0.75 target_sec=900.0 wall_clock_sec=281.632
+script: scripts/overflow_false_alarm_soak.py
+excluded: local_docs_demo / demo.mp4 (scripted rise)
+
+[video] Video Project 2 path=data\videos\Video Project 2.mp4 frames=1200 dur_s=900.0 loops=120 mean_lat_ms=183.688 mean_level_pct=None
+  status_hist={'unknown': 600, 'calibration_lost': 600}
+  entries={'calibration_lost': 120, 'unknown': 120} overflow_alarm_edges=0 fault_frames=1200 notes=-
+  probe_errors (12-frame sample): low_confidence×12 (conf≈0.34 < min_confidence 0.60); health=ok drift=ok
+[video] 01_livephoto_water_tank path=datasets\overflow\raw\level_videos\01_livephoto_water_tank.mp4 frames=1200 dur_s=900.0 loops=50 mean_lat_ms=44.786 mean_level_pct=31.692
+  status_hist={'unknown': 1101, 'calibration_lost': 99}
+  entries={'calibration_lost': 50, 'unknown': 50} overflow_alarm_edges=0 fault_frames=1200 notes=-
+  probe_errors (12-frame sample): awaiting_recovery×1, strip_occluded×11
+
+[stills] local_frames path=datasets\overflow\raw\local_frames frames=7 dur_s=5.25 loops=1 mean_lat_ms=245.663 mean_level_pct=None
+  status_hist={'unknown': 4, 'calibration_lost': 3}
+  entries={'calibration_lost': 1, 'unknown': 1} overflow_alarm_edges=0 fault_frames=7 notes=-
+[stills] 01_livephoto_water_tank path=datasets\overflow\raw\level_video_frames\01_livephoto_water_tank frames=24 dur_s=18.0 loops=1 mean_lat_ms=70.883 mean_level_pct=31.697
+  status_hist={'unknown': 23, 'calibration_lost': 1}
+  entries={'calibration_lost': 1, 'unknown': 1} overflow_alarm_edges=0 fault_frames=24 notes=-
+[stills] local_video_project_2 path=datasets\overflow\raw\level_video_frames\local_video_project_2 frames=7 dur_s=5.25 loops=1 mean_lat_ms=197.086 mean_level_pct=None
+  status_hist={'unknown': 4, 'calibration_lost': 3}
+  entries={'calibration_lost': 1, 'unknown': 1} overflow_alarm_edges=0 fault_frames=7 notes=-
+
+--- VIDEO aggregate (FA/h basis) ---
+frames=2400 duration_sec=1800.0 hours=0.5
+status_hist={'unknown': 1701, 'calibration_lost': 699}
+entries={'calibration_lost': 170, 'unknown': 170}
+alarm_overflow_entries=0 alarm_low_entries=0 warn_entries=0
+overflow_alarm_edges=0
+fault_frames=2400 (NOT counted as false overflow)
+false_overflow_per_hour=0.0
+false_alarm_low_per_hour=0.0
+false_warn_per_hour=0.0
+false_any_alarmish_per_hour=0.0
+
+--- STILLS (not in FA/h aggregate; overlap risk with videos) ---
+frames=38 duration_sec=28.5 entries={'calibration_lost': 3, 'unknown': 3}
+
+caveat: default strip calib; Video Project 2 often low_confidence→unknown; livephoto often strip_occluded; demo excluded. 0 alarm_* does NOT prove plant FA≤1/h under locked normal measurement.
+SPEC false-overflow ≤1/h: MET on this soak count (0.0/h) — PARTIAL vs plant (fault-dominated; default calib)
+results_json: docs/overflow/logs/T-704-results.json

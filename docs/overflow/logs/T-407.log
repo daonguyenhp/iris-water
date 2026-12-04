@@ -1,0 +1,19 @@
+T-407 Monitor Dev
+Timestamp: 2026-12-04 14:30 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/vision/overflow_monitor.py — OverflowMonitor (FoamMonitor-style lock/thread)
+  configure/start/stop/set_enabled/set_log_event/set_camera_id/set_calibration
+  reset_source/snapshot/analyze_frame; singleton overflow_monitor
+  Pipeline: L0 health+drift → L1-4 level engine + rules → optional floor → overlay
+  Latest-frame only; get_frame outside lock; structured status dict for API
+- tests/test_overflow_monitor.py — 6 unit tests (mock L0 / frames)
+
+Verification:
+- python -m py_compile src/vision/overflow_monitor.py tests/test_overflow_monitor.py → OK
+- unit tests → ALL_PASS (6/6)
+- No foam_*/debris_* edits; no server.py hook; no push

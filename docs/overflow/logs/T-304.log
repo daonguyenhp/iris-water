@@ -1,0 +1,22 @@
+T-304 Calibration Math Dev
+Timestamp: 2026-12-04 14:13 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/vision/overflow_calib_math.py — waterline_y → level_pct between low/overflow; optional span_cm; inverted-y formula; structured geometry errors; homography stub for tilted strip
+- tests/test_overflow_level_math.py — 7 unit tests
+- Unchanged: overflow_waterline.py, configs/overflow.yaml
+
+Math:
+  level_pct = 100 * (low_y - waterline_y) / (low_y - overflow_y)
+  upright (overflow_y < low_y) and inverted (overflow_y > low_y) both supported
+  invalid zero-span / nonfinite → error, never silent normal
+
+Verification:
+- python -m py_compile overflow_calib_math.py + test → OK
+- unit tests via import getattr(test_*) → ALL_PASS (7 tests)
+- overflow_waterline regression → WATERLINE_OK
+- No foam_*/debris_* edits; no push

@@ -1,0 +1,27 @@
+T-207 Synthetic Level Generator
+Timestamp: 2026-12-04 14:40 UTC+7
+Status: DONE
+Runtime: Project-monitoring-model/.venv/Scripts/python.exe
+Script: scripts/overflow_gen_synthetic_levels.py
+Method: paint/warp water vs dry texture inside strip ROI on real basin/WWTP frames
+Output: datasets/overflow/synthetic/levels/
+Official test set: NO (all sidecars synthetic=true, official_test_set=false)
+
+Sources discovered: 10
+  - local_frames: 7 (Video_Project_2_0000s…0006s.jpg)
+  - wwtp stills: 3 (berlin_ruhleben, dresden_kaditz, surface_aerator)
+Level fractions in strip: 0.20, 0.32, 0.44, 0.56, 0.68, 0.80
+Cap: 54 (within 30–60)
+
+Counts:
+  images_written: 54
+  sidecars_written: 54
+  synthetic_true_ok: 54/54
+  skipped: 0
+  unique_waterline_y: 18
+  files_total_incl_manifest: 109
+  bytes_total: 34,867,404
+  manifest: datasets/overflow/synthetic/levels/manifest.json
+
+Sidecar fields: synthetic, task, official_test_set, source, waterline_y, level_pct, height, width, strip_roi
+Note: NOT for official MAE / sensitivity acceptance; smoke/train/demo only.

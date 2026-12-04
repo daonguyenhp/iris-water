@@ -1,0 +1,18 @@
+T-307 Frame-Quality Gate Dev
+Timestamp: 2026-12-04 14:15 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+
+Deliverables:
+- src/vision/overflow_health.py — mean brightness, Laplacian variance, strip flat-column occlusion heuristic; FrameHealthResult; assess_frame_health
+- configs/overflow.yaml — health.min_brightness / max_brightness / max_blur_laplacian_below / max_occlusion_pct
+- tests/test_overflow_health.py — dark / blur / occluded / ok / invalid synthetics
+
+API note (T-406): assess_frame_health is frame-quality only; later facade may compose drift + frame-age without renaming these helpers.
+
+Verification:
+- python -m py_compile src/vision/overflow_health.py → OK
+- unit tests → 6/6 PASS
+- Fail paths status=unknown (never normal)
+- No foam_*/debris_* edits; no push

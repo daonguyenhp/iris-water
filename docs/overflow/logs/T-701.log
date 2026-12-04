@@ -1,0 +1,16 @@
+T-701 Foam regression (overflow worktree)
+Timestamp: 2026-12-04 14:39 UTC+7
+Status: CHƯA CHẠY
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+=== test_foam_onnx (importlib) ===
+PASS test_bundled_foam_model_loads_and_segments
+PASS test_foam_model_decodes_boxes_and_masks_without_letterbox_padding
+TOTAL: 2/2 pass — foam ONNX OK; vision lazy __getattr__ not at fault
+
+=== test_live_foam_camera ===
+FAIL import: ModuleNotFoundError: No module named 'pytest'
+Root cause: env thiếu pytest trong .venv (không phải overflow src/vision/__init__.py)
+Action: không sửa foam_*.py; không hack foam; ghi CHƯA CHẠY

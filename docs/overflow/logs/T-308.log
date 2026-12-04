@@ -1,0 +1,16 @@
+T-308 Wet-Floor / Out-of-Basin Dev
+Timestamp: 2026-12-04 14:20 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root; no pip install required
+
+Deliverables:
+- src/vision/overflow_floor.py — floor ROI vs dry reference (absdiff + darkening); FloorWaterResult(wet_area_pct/flag/confidence/enabled/error); FloorWaterDetector with confirm_frames; disabled when floor_water.enabled false or no ROI
+- tests/test_overflow_floor.py — synthetic dry/wet/disabled/no-ROI/confirm persistence
+- configs/overflow.yaml — floor_water.enabled/min_coverage_pct/confirm_frames (unchanged defaults)
+
+Verification:
+- python -m py_compile src/vision/overflow_floor.py → OK
+- unit tests via import getattr(test_*) → 7/7 PASS
+- Lightweight classical CV only (no ML); no foam_*/debris_* edits; no push

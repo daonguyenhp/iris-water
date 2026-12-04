@@ -1,0 +1,24 @@
+T-503b Calibration interaction polish — 2026-12-04 14:45 UTC+7
+========================================
+Canonical: .worktrees/overflow
+Scope: overflow- prefix only; no foam/debris rewrites; no push
+
+Files touched:
+- frontend/app.js — pointer drag handles, arrow nudge, ≥44px hit test, freeze-live CORS note + confirm path field
+- frontend/styles.css — toolbar/field ≥44px, .is-dragging, .overflow-calib-ref-note
+- docs/overflow/logs/T-503b.log (this file)
+- docs/overflow/JOURNAL.md
+- docs/overflow/STATE.md
+
+Checks:
+- node --check frontend/app.js → PASS (exit 0)
+
+Implemented:
+1. Pointer events: drag line endpoints / strip corners / floor verts; tap-place still works off-handle
+2. Keyboard: Arrow nudge selected handle (0.001); Shift+Arrow = 0.01; Escape clears selection
+3. Touch hit targets: HANDLE_HIT_CSS=44; translucent halo drawn at hit radius; footer/toolbar/inputs ≥44px
+4. Reference: freeze via canvas.drawImage(live-video-stream) when same-origin; on tainted/CORS keep path-only fallback + still upload — NOT claimed fixed. Confirm shows editable reference path + note.
+
+Gaps remaining:
+- Pinch-zoom/pan not implemented (large refactor; out of this polish pass)
+- Server still needs reference bytes on disk at image_path (no upload-bytes endpoint)

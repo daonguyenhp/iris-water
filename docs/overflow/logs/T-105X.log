@@ -1,0 +1,36 @@
+T-105X Finish usable downloads — CLOSEOUT
+Timestamp: 2026-12-04 15:06 UTC+7
+Status: DONE
+Canonical: .worktrees/overflow
+No captcha/login bypass attempted.
+
+## WWTP open images (Commons → wwtp_open/)
+- Search pool (shell 637432): 120 unique WWTP-related Commons titles.
+- After license/size/relevance filter + diversity pick: target soft-cap ~40 (HTTP 429).
+- Images on disk (final freeze): 45
+- Total image bytes: 62,697,836 (~59.8 MB)
+- Sidecar: datasets/overflow/raw/wwtp_open/SOURCES.txt (license + Commons page + URL; 45/45 matched)
+- Note: includes sibling ASCII KlarwerkRuhleben copy; leftover `_t105w_retry.py` killed at closeout.
+
+## Mendeley stagnant zips (stagnant_water_wet_surface/)
+- Stagnant_water_and_Wet_surface_Dataset.zip — 36,555,626 B; ZipFile OK; 4001 entries. USED for sample.
+- Stagnant_Water_and_Wet_Surface_Dataset_1.zip — 330,384,020 B; ZipFile OK; 6034 entries. Kept bulk.
+- Stagnant_Water_and_Wet_Surface_Dataset-fJZUTl.zip — 330,169,869 B; ZipFile OK (5988 entries) but near-dup of Dataset_1 → SKIP (left on disk; not deleted).
+
+## wetfloor_open sample
+- Path: datasets/overflow/raw/wetfloor_open/
+- images/*.jpeg × 150
+- labels/*.txt × 150 (YOLO)
+- classes.txt + LICENSE.md (CC BY 4.0, DOI 10.17632/y6zyrnxbfm.4) + SOURCE.txt
+- Extracted from valid small zip locally (T-105S); no new Mendeley hit.
+
+## Real counts summary
+| Asset | Count |
+|---|---:|
+| Commons search unique | 120 |
+| wwtp_open images saved | 45 |
+| wwtp_open bytes | 62,697,836 |
+| Stagnant zips OK used/kept | 2 |
+| Stagnant zip SKIP (dup) | 1 (fJZUTl) |
+| wetfloor_open images | 150 |
+| wetfloor_open labels | 150 |

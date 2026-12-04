@@ -1,0 +1,26 @@
+T-705 Overflow sensitivity (rising-level → alarm_overflow)
+Timestamp: 2026-12-04 15:21 UTC+7
+Status: DONE (PASS synth/demo)
+Canonical root: F:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+LABEL: SYNTHETIC / DEMO — NOT real plant overflow
+demo.mp4 present=True bytes=1922556
+confirm_sec=2.250 (confirm_frames*0.75)
+overflow_pct=90.0 warn_pct=75.0
+budget=confirm_sec+3s=5.250
+
+Trials:
+  [synthetic_level_ramp] media=synthetic real_plant=False cross_frame=34 cross_t=25.500s alarm_frame=37 alarm_t=27.75 cross→alarm_sec=2.250 within_budget=True detected=True wall_clock_sec=0.000139
+    notes: cross@frame=34 t=25.500s → alarm@frame=37 t=27.750s; delta=2.250s vs confirm_sec=2.250 budget=5.250s
+  [demo_mp4_scripted_levels] media=demo_scripted real_plant=False cross_frame=108 cross_t=10.800s alarm_frame=131 alarm_t=13.100000000000001 cross→alarm_sec=2.300 within_budget=True detected=True wall_clock_sec=0.000312
+    notes: cross@frame=108 t=10.800s → alarm@frame=131 t=13.100s; delta=2.300s vs confirm_sec=2.250 budget=5.250s
+  [demo_curve_at_interval_sec] media=demo_scripted real_plant=False cross_frame=15 cross_t=11.250s alarm_frame=18 alarm_t=13.5 cross→alarm_sec=2.250 within_budget=True detected=True wall_clock_sec=0.000049
+    notes: cross@frame=15 t=11.250s → alarm@frame=18 t=13.500s; delta=2.250s vs confirm_sec=2.250 budget=5.250s
+
+REAL seconds (measured sim-time, not fabricated):
+  primary_trial=synthetic_level_ramp
+  cross_to_alarm_sec=2.25
+  confirm_sec=2.25
+  sensitivity=3/3 trials fired alarm_overflow after cross
+
+SPEC A2 (real plant 100% sensitivity): still CHƯA ĐO — no labeled plant overflow clip.
+Verdict: PASS on synthetic/demo timing; real-plant sensitivity = CHƯA ĐO

@@ -1,0 +1,19 @@
+T-404 Level Engine Dev
+Timestamp: 2026-12-04 14:20 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/vision/overflow_level.py — OverflowLevelEngine + module update(frame, calibration, cfg)
+  wires overflow_waterline → overflow_calib_math → overflow_temporal
+  LevelEngineResult: level_pct, rate, confidence, status, latency_ms, error
+  uncertainty → status unknown | calibration_lost (never fabricate normal)
+- tests/test_overflow_level.py — 6 unit tests
+- Unchanged siblings: overflow_waterline.py, overflow_calib_math.py, overflow_temporal.py
+
+Verification:
+- python -m py_compile overflow_level.py + test → OK
+- unit tests → ALL_PASS (6/6)
+- No foam_*/debris_* edits; no push

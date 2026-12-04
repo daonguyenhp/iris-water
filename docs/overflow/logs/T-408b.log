@@ -1,0 +1,22 @@
+T-408b Wire monitor persist_cb → events
+Timestamp: 2026-12-04 14:45 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Gap (T-411): server started OverflowMonitor without persist_cb → SQLite never got water_level events.
+
+Deliverables:
+- src/api/overflow_routes.py — make_overflow_persist_cb + ensure_overflow_monitor_started(event_logger=…)
+  → emit_overflow_event + EventLogger (foam-style)
+- src/api/server.py — overflow-startup passes event_logger + camera name
+- src/vision/overflow_monitor.py — create_event on EMITTABLE_STATUSES (warn/alarm/low/…);
+  emit owns cooldown; get_calibration(); pass raw frame to persist_cb
+- tests/test_overflow_api.py — test_persist_cb_emits_water_level_event
+
+Verification:
+- py_compile overflow_monitor.py, overflow_routes.py, server.py → OK
+- tests.test_overflow_api → 5/5 PASS (incl. T-408b)
+- tests.test_overflow_events + test_overflow_monitor → 13/13 PASS
+- No push

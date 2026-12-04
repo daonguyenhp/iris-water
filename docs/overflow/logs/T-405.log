@@ -1,0 +1,25 @@
+T-405 Rule Engine Dev
+Timestamp: 2026-12-04 14:22 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root
+
+Deliverables:
+- src/vision/overflow_rules.py — OverflowRuleEngine + RuleResult; states normal/warn/alarm_overflow/alarm_low/unknown/calibration_lost; hysteresis_pct; confirm_sec/clear_sec; cooldown_sec; rate_warn; optional floor_water; last status timestamps; fail-safe recovery
+- tests/test_overflow_rules.py — 8 unit tests (hysteresis, confirm, unknown, calibration_lost, rate_warn, cooldown, floor_water, config)
+- confirm_sec derived from timing.confirm_frames * interval_sec (override via timing.confirm_sec)
+
+Verification:
+- python -m py_compile src/vision/overflow_rules.py → OK
+- unit tests via import getattr(test_*) → ALL_PASS (8/8)
+- No foam_*/debris_* edits; no push
+
+---
+T-405 test unblock (shell recovery)
+Timestamp: 2026-12-04 14:24 UTC+7
+Status: DONE
+Cause: failed shell used worktree .venv (no cv2); pytest collection imported src.vision.__init__ → foam_coverage → ModuleNotFoundError: cv2
+Fix: lazy __getattr__ in src/vision/__init__.py (foam exports on demand; overflow import no longer needs cv2)
+Re-run: Project-monitoring-model\.venv python -c importlib tests.test_overflow_rules → 8/8 PASS; py_compile OK
+No foam_*/debris_* logic edits; no push

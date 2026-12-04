@@ -1,0 +1,15 @@
+T-305 Temporal Filter Dev
+Timestamp: 2026-12-04 14:15 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+
+Deliverables:
+- src/vision/overflow_temporal.py — median window N, MAD+abs outlier reject, rise/fall rate pct/min, TemporalLevelFilter.from_config
+- configs/overflow.yaml — added timing.smooth_window: 5 (kept rate.window_sec / rate.warn_pct_per_min)
+- tests/test_overflow_temporal.py — 7 unit tests
+- Did not edit overflow_level.py (T-304 concurrent)
+
+Verification:
+- python -m py_compile src/vision/overflow_temporal.py → OK
+- unit tests → ALL_PASS (7/7)
+- No foam_*/debris_* edits; no push

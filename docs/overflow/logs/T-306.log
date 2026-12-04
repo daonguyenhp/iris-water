@@ -1,0 +1,20 @@
+T-306 Camera-drift detector (ORB vs reference)
+Timestamp: 2026-12-04 14:20 UTC+7
+Status: DONE
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Python: Project-monitoring-model\.venv\Scripts\python.exe
+PYTHONPATH: worktree root; no pip install required
+
+Deliverables:
+- src/vision/overflow_drift.py — ORB+BFMatcher, median match distance, DriftResult(status/confidence/median_match_distance/match_count/error)
+- configs/overflow.yaml — health.max_drift_px: 8.0
+- docs/overflow/SPEC.md — health defaults include max_drift_px
+- tests/assets/overflow/drift_ref.png, drift_shift_mild.png (+3,+2), drift_shift_hard.png (+18,+12) + JSON sidecars
+- tests/test_overflow_drift.py
+
+Verification:
+- python -m py_compile → OK
+- unit tests via import getattr(test_*) → ALL_PASS (6 tests)
+- mild median_match_distance≈3.6056 → status=ok
+- hard median_match_distance≈21.6333 → status=calibration_lost
+- No foam_*/debris_* edits; no push

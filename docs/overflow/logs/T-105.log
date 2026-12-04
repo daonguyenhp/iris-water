@@ -1,0 +1,67 @@
+# T-105 — Priority Downloader
+
+Date: 2026-12-04 14:45 UTC+7
+Canonical root: f:\04_Hcmut\261\261_Đồ án Đa ngành AIOT\hcmut_aiiot\.worktrees\overflow
+Status: DONE
+
+Rule: download only top KEEP sources (max 4) with clear open license, no CAPTCHA/login bypass.
+Prefer wet-floor / small WWTP Wikimedia; skip local already-have; avoid multi-GB dumps.
+
+## Selection (4 KEEP + 1 skip)
+
+| # | source_slug | DATA_SOURCES name | license | decision |
+|---|---|---|---|---|
+| — | local_frames | Local frames (T-106) | Internal | SKIP already-have (7 JPG, 1,752,442 bytes) |
+| 1 | stagnant_water_wet_surface | Stagnant Water and Wet Surface | CC BY 4.0 | DOWNLOAD |
+| 2 | berlin_ruhleben_aeration | Berlin Ruhleben aeration basins | CC0 1.0 | DOWNLOAD |
+| 3 | dresden_kaditz_aeration | Dresden Kaditz aeration tank | CC BY 2.0 | DOWNLOAD |
+| 4 | surface_aerator | Surface aerator at work | CC BY-SA 3.0 | DOWNLOAD |
+
+Not selected this run (KEEP but larger / lower wet-floor priority): ROSEBUD, MaSTr1325, WaterScenes, AFID, FloodCam, Guardrail And Flod, Mila Simulated Floods, Newtown Creek, Back River WWTP.
+
+## Download results
+
+### 1) stagnant_water_wet_surface  → OK
+URL: https://data.mendeley.com/datasets/y6zyrnxbfm/4
+Public API download URLs (no login/CAPTCHA; 302 → S3).
+
+| file | bytes | sha256 (API) | zip_entries | status |
+|---|---:|---|---:|---|
+| Stagnant_water_and_Wet_surface_Dataset.zip | 36,555,626 | 84e08c2c2dea792b7b06b431fb898a0392127873b67b5a5d940654c6a84ba117 | 4,001 | OK hash match |
+| Stagnant_Water_and_Wet_Surface_Dataset_1.zip | 330,384,020 | bfdbe1cba1e902826b5a7aa589257f596a985c5db03683cde74499f880ab4a89 | 6,034 | OK hash match |
+| Stagnant_Water_and_Wet_Surface_Dataset-fJZUTl.zip | 330,169,869 | 427e336858a996ee967abdbfc94c5582b96f496ed85d3261632183d47dd39f40 | 5,988 | OK hash match (re-downloaded after corrupt resume) |
+
+Source totals: files_on_disk=3  bytes=697,109,515  zip_entries_sum=16,023
+
+### 2) berlin_ruhleben_aeration  → OK
+URL: https://upload.wikimedia.org/wikipedia/commons/1/12/Kl%C3%A4rwerkRuhleben_Belebungsbecken.jpg
+| file | bytes | status |
+|---|---:|---|
+| KlarwerkRuhleben_Belebungsbecken.jpg | 2,427,426 | OK |
+
+### 3) dresden_kaditz_aeration  → OK
+URL: https://upload.wikimedia.org/wikipedia/commons/c/ca/Belebungsbecken_-_aeration_tank_%2812359229313%29.jpg
+| file | bytes | status |
+|---|---:|---|
+| Belebungsbecken_-_aeration_tank_(12359229313).jpg | 4,642,039 | OK |
+
+### 4) surface_aerator  → OK
+URL: https://upload.wikimedia.org/wikipedia/commons/d/d2/Surface_Aerator.jpg
+| file | bytes | status |
+|---|---:|---|
+| Surface_Aerator.jpg | 4,413,905 | OK |
+
+## Aggregate (this task downloads only)
+
+- Sources attempted: 4
+- Sources OK: 4
+- Sources BLOCKED: 0
+- Files downloaded (on disk): 6 (3 zip + 3 jpg)
+- Bytes downloaded: 708,592,885
+- Blockers: none
+
+## Git hygiene
+
+- `datasets/overflow/raw/*` already gitignored; `.gitkeep` retained.
+- `git check-ignore` confirms downloaded paths ignored.
+- No commit of large files; no push; no foam/debris edits.

@@ -70,12 +70,16 @@ models/overflow/*.engine
 models/overflow/*.bin
 runs/
 logs/
-!docs/overflow/logs/
-!docs/overflow/logs/*.md
-!docs/overflow/logs/*.json
 results/
 *.log
 app_log.txt
+# Keep overflow task artifacts under docs (must follow *.log / logs/)
+!docs/overflow/logs/
+!docs/overflow/logs/*.md
+!docs/overflow/logs/*.json
+!docs/overflow/logs/*.log
+!docs/overflow/logs/*.txt
+!docs/overflow/logs/*.py
 
 # Environment & Certificates
 .env

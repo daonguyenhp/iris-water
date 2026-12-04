@@ -1,0 +1,31 @@
+T-105V — water-level change proxy videos (FIX closeout 2026-12-04 14:52 UTC+7)
+video_dir: datasets/overflow/raw/level_videos
+frame_dir: datasets/overflow/raw/level_video_frames
+n_clips: 3
+true_level_gt_exists: false
+needs_ruler_annotation: true
+status: DONE (PARTIAL — Commons upload CDN HTTP 429; closed on local reuse)
+
+## Clips
+- 01_livephoto_water_tank.mp4 bytes=424905 frames_1fps=24
+- local_docs_demo.mp4 bytes=1922556 frames_1fps=15
+- local_video_project_2.mp4 bytes=8261189 frames_1fps=7
+
+## Provenance
+- 01_livephoto_water_tank.mp4: license=LivePhoto/educational free download (local research cache) url=https://livephoto.sciencetutorials.net/LPVideos/hydro/WaterTank-01.mp4 true_level_gt=False needs_ruler_annotation=true
+- local_docs_demo.mp4: license=internal demo (docs/overflow/media/demo.mp4) url=None true_level_gt=False needs_ruler_annotation=true
+- local_video_project_2.mp4: license=internal / provenance pending (data/videos/Video Project 2.mp4) url=None true_level_gt=False needs_ruler_annotation=true
+
+## FIX notes
+- Failed curl Commons Wivenhoe Spillway Open Video: HTTP 429 (terminal 862219); removed 0B stub.
+- Alternates Arkabutla outlet + Longtang Dam also HTTP 429 — no retry storm; no captcha bypass; no youtube-dl.
+- Frames: OpenCV ~1fps via imencode+Path.write_bytes (cv2.imwrite fails on Unicode Windows path).
+- Total frames: 24+15+7=46 jpg under level_video_frames/<stem>/
+
+## Blockers / deferred
+- Wikimedia Commons upload CDN: HTTP 429 (cooldown).
+- Compadre / STEM.org.uk / Pixabay: session wall or 403.
+- Zenodo open-channel TRUE waterlevel.csv exists but 4GB+ zips deferred.
+
+## GT decision
+TRUE numeric level GT: NO → needs_ruler_annotation=true

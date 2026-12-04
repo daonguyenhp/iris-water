@@ -1,0 +1,16 @@
+T-106 Video Frame Extractor
+Timestamp: 2026-12-04 14:05 UTC+7
+Status: DONE
+Method: deterministic 1 fps extraction, JPEG quality 92, cap 100 frames
+Runtime: Project-monitoring-model/.venv/Scripts/python.exe, OpenCV 4.11.0
+Source 1: data/videos/Video Project 2.mp4
+Source 1 metadata: 8,261,189 bytes; 1280x720; 30 fps; 209 frames; 6.967 seconds
+Source 2: ../../Project-monitoring-model/data/videos/Video Project 2.mp4
+Deduplication: source 2 skipped; SHA-256 matched source 1 (4dcfc9b481a1fecc18833a0d5ff1f6f7242c730806d6db2b4faf4f038388a231)
+Unique videos processed: 1
+Frames extracted: 7
+Frames validated readable: 7
+Unique frame SHA-256 values: 7
+Output dimensions: 1280x720
+Output bytes: 1,752,442
+Output: datasets/overflow/raw/local_frames/Video_Project_2_0000s.jpg through Video_Project_2_0006s.jpg

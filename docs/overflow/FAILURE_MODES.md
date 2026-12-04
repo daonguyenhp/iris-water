@@ -1,0 +1,36 @@
+# Overflow Water-Level Failure Modes
+
+Phạm vi: camera cố định ngoài trời theo dõi mức nước bể xử lý nước thải (WWTP), có dải đo đã hiệu chuẩn trong ảnh.
+
+## R7 — nguyên tắc fail-safe bắt buộc
+
+- Không bao giờ phát `normal` khi ảnh, hiệu chuẩn, dải đo hoặc waterline còn bất định.
+- Không phát `overflow` từ một frame hoặc một tín hiệu đơn lẻ. Chỉ xác nhận khi vượt ngưỡng có hysteresis trong đủ số frame liên tiếp và ít nhất một kiểm tra độc lập (dải đo, hình học waterline hoặc cảm biến mức) đồng thuận.
+- Khi không đủ bằng chứng nhưng hiệu chuẩn vẫn hợp lệ, phát `unknown`; khi mốc/hình học hiệu chuẩn mất hoặc không còn đáng tin, phát `calibration_lost`.
+- `degraded confidence` chỉ là cờ/cấp tin cậy đi kèm kết quả khi phép đo vẫn còn đủ bằng chứng. Nếu confidence xuống dưới ngưỡng vận hành thì phải chuyển thành `unknown`, không được giữ `normal`.
+
+## Danh mục đầy đủ
+
+| # | Nhiễu / failure mode | Cách phát hiện | Trạng thái kết quả | Giảm thiểu |
+|---:|---|---|---|---|
+| 1 | Bọt trắng che hoặc kéo lệch waterline | Đo tỷ lệ vùng trắng ít texture trên mặt nước; kiểm tra contour đứt đoạn và chênh lệch waterline giữa vùng dải đo với vùng lân cận | `degraded confidence`; `unknown` nếu bọt che giao điểm với dải đo hoặc các ước lượng không đồng thuận | Temporal median/EMA trên waterline; bỏ vùng bọt; hybrid cross-check bằng cạnh waterline, dải đo và cảm biến mức; chỉ xác nhận overflow qua nhiều frame |
+| 2 | Phản xạ mặt trời / bầu trời | Phát hiện vùng highlight bão hòa, glare di chuyển, gradient màu trời và thay đổi mạnh theo góc sáng; so sánh histogram/HSV với baseline | `degraded confidence`; `unknown` nếu phản xạ phủ ROI đo | Giới hạn exposure/HDR hoặc polarizer; mask highlight; temporal filter; hybrid cross-check từ hai ROI/cảm biến |
+| 3 | Bóng râm / biên bóng đổ | Phát hiện thay đổi độ sáng diện rộng nhưng chromaticity/hình học nền gần như giữ nguyên; biên bóng không ổn định theo thời gian | `degraded confidence`; `unknown` nếu biên bóng bị nhận nhầm là waterline | Chuẩn hóa chiếu sáng cục bộ; dùng cạnh + màu + hình học; temporal filter và kiểm tra chuyển động của biên |
+| 4 | Sóng, gợn và mặt nước dao động | Nhiều ứng viên waterline song song; phương sai độ cao theo cột/frame tăng; optical flow dao động tuần hoàn | `degraded confidence`; `unknown` khi biên độ dao động cắt qua ngưỡng hoặc vượt giới hạn đo | Lấy median theo không gian và thời gian; cửa sổ giữ ổn định; hysteresis hai ngưỡng; xác nhận overflow sau N frame |
+| 5 | Dải đo bị che khuất | Theo dõi visibility/keypoint/marker của dải; tính phần trăm ROI bị vật thể, bọt, bùn hoặc người che | `unknown` nếu còn hiệu chuẩn hình học ngoài dải nhưng phép đo tạm thời không đủ; `calibration_lost` nếu không còn mốc tham chiếu đáng tin | Không nội suy qua che khuất dài; dùng ROI dự phòng hoặc cảm biến mức; cảnh báo làm sạch/loại bỏ vật cản; hybrid cross-check |
+| 6 | Mưa hoặc ban đêm | Rain streak/splash score, giọt trên kính, histogram tối, SNR thấp, đèn hồng ngoại gây hotspot; kiểm tra visibility dải đo | `degraded confidence`; `unknown` khi SNR/visibility dưới ngưỡng; `calibration_lost` nếu marker không thể tái định vị | Mái che và vệ sinh kính; chiếu sáng cố định; exposure theo chế độ ngày/đêm; temporal filter dài hơn; cảm biến mức dự phòng |
+| 7 | Camera rung do gió / rung cơ khí | Ước lượng global motion bằng keypoint/homography nền tĩnh; theo dõi dịch chuyển marker giữa các frame | `degraded confidence` nếu bù chuyển động còn ổn; `unknown` khi frame đang rung mạnh; `calibration_lost` nếu pose không quay lại tolerance | Ổn định giá đỡ; registration trước khi đo; bỏ frame rung; temporal filter; yêu cầu tái hiệu chuẩn nếu sai lệch kéo dài |
+| 8 | Vệt tường ướt không phải waterline | Phát hiện vệt dọc/cục bộ, contour không liên tục ngang bể, không giao đúng dải đo hoặc không đồng chuyển động với mặt nước | `degraded confidence`; `unknown` nếu vệt ướt và waterline không phân giải được | Ràng buộc hướng/độ liên tục waterline; so sánh nhiều ROI; temporal consistency; hybrid cross-check với texture mặt nước/dải đo |
+| 9 | Camera trôi pose theo thời gian | So keypoint nền và marker với ảnh calibration; đo reprojection error, translation, rotation và scale drift | `calibration_lost` khi vượt tolerance; `degraded confidence` chỉ trong dải cảnh báo trước tolerance | Khóa gá; kiểm tra drift định kỳ; tự đăng ký lại chỉ trong tolerance; ngoài tolerance bắt buộc hiệu chuẩn lại, không tái dùng mapping cũ |
+| 10 | Quá sáng hoặc thiếu sáng | Tỷ lệ pixel clipped ở 0/255, dynamic range, histogram và SNR trong ROI; kiểm tra contrast dải/waterline | `degraded confidence`; `unknown` khi contrast/SNR không đủ cho phép đo | Khóa/giới hạn auto-exposure, HDR, đèn bổ sung; loại frame lỗi; temporal filter; cross-check cảm biến |
+| 11 | Mờ do mất nét, chuyển động hoặc giọt nước | Variance of Laplacian/MTF thấp; keypoint count giảm; phát hiện giọt nước và blur không đồng đều | `degraded confidence`; `unknown` nếu dưới ngưỡng sharpness; `calibration_lost` nếu marker liên tục không đọc được | Chống rung, cố định focus, hood/heater và vệ sinh kính; bỏ frame mờ; chỉ phục hồi sau K frame rõ liên tiếp |
+| 12 | Thiếu calibration | Không có calibration record/version, ROI, mapping pixel-to-level, marker reference hoặc checksum hợp lệ | `calibration_lost` | Chặn toàn bộ phân loại mức; yêu cầu calibration có version và validation; không dùng giá trị mặc định hay suy đoán |
+| 13 | Dải đo đặt sai, xê dịch hoặc nghiêng | Kiểm tra pose marker, đầu/cuối dải, plumb angle, scale và vị trí so với calibration; phát hiện dải không chạm vùng nước hợp lệ | `calibration_lost`; không hạ xuống chỉ `degraded confidence` khi mapping vật lý đã sai | Gá cứng và niêm dấu; checklist lắp đặt; kiểm tra reprojection/scale mỗi phiên; bắt buộc hiệu chuẩn lại |
+| 14 | Sàn/đáy bể ướt bị nhận nhầm là nước | Phát hiện vùng ướt nằm ngoài tank-water ROI, thiếu biên mặt nước liên tục, sai perspective/height và không giao dải đo | `degraded confidence`; `unknown` nếu hình học bể không đủ để loại trừ | Mask ROI theo polygon bể; ràng buộc perspective và dải độ cao; hybrid cross-check với dải đo, segmentation mặt nước/cảm biến |
+| 15 | Flicker nhanh gần ngưỡng cảnh báo/overflow | Đếm số lần đổi lớp trong cửa sổ; đo biên độ quanh ngưỡng và thời gian dwell; nhận diện alternating states | `degraded confidence`; `unknown` khi chưa đạt dwell/confirmation; chỉ phát trạng thái xác nhận sau khi ổn định | Hysteresis ngưỡng vào/ra; debounce, temporal median/EMA và minimum dwell; yêu cầu N-of-M frame cùng hybrid cross-check trước `overflow` |
+
+## Quy tắc hợp nhất trạng thái
+
+Ưu tiên trạng thái theo mức an toàn: `calibration_lost` > `unknown` > kết quả có `degraded confidence` > kết quả tin cậy. Một failure mode có mức nghiêm trọng cao hơn luôn thắng khi nhiều mode cùng xuất hiện. Cache của trạng thái tốt trước đó không được dùng để phát `normal` trong lúc dữ liệu hiện tại là `unknown` hoặc `calibration_lost`.
+
+Một cảnh báo `overflow` chỉ hợp lệ khi: calibration còn hợp lệ, chất lượng ảnh đạt ngưỡng, mức vượt ngưỡng hysteresis đủ dwell/N-of-M frame, và hybrid cross-check đồng thuận. Nếu các điều kiện này không đồng thời đúng, đầu ra phải là `unknown` hoặc `calibration_lost`, không phải `overflow` và cũng không phải `normal`.

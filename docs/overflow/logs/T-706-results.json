@@ -1,0 +1,199 @@
+{
+  "task": "T-706",
+  "cases_total": 8,
+  "cases_pass": 8,
+  "cases_fail": 0,
+  "normal_under_fault": 0,
+  "drift_calibration_lost": 2,
+  "health_unknown": 3,
+  "monitor_fault_ok": 4,
+  "cases": [
+    {
+      "name": "hard_camera_shift",
+      "layer": "overflow_drift",
+      "expected": "calibration_lost",
+      "got": "calibration_lost",
+      "ok": true,
+      "error": "low_inlier_ratio",
+      "detail": {
+        "median_match_distance": 21.6333,
+        "match_count": 404,
+        "confidence": 0.0
+      }
+    },
+    {
+      "name": "dark_strip",
+      "layer": "overflow_health",
+      "expected": "unknown",
+      "got": "unknown",
+      "ok": true,
+      "error": "too_dark",
+      "detail": {
+        "brightness": 6.0,
+        "laplacian_var": 0.4,
+        "occlusion_pct": 100.0,
+        "checks": {
+          "brightness_ok": false,
+          "blur_ok": false,
+          "occlusion_ok": false
+        }
+      }
+    },
+    {
+      "name": "blur_strip",
+      "layer": "overflow_health",
+      "expected": "unknown",
+      "got": "unknown",
+      "ok": true,
+      "error": "too_blurry",
+      "detail": {
+        "brightness": 118.919,
+        "laplacian_var": 0.853,
+        "occlusion_pct": 0.0,
+        "checks": {
+          "brightness_ok": true,
+          "blur_ok": false,
+          "occlusion_ok": true
+        }
+      }
+    },
+    {
+      "name": "occluded_strip",
+      "layer": "overflow_health",
+      "expected": "unknown",
+      "got": "unknown",
+      "ok": true,
+      "error": "strip_occluded",
+      "detail": {
+        "brightness": 49.683,
+        "laplacian_var": 879.015,
+        "occlusion_pct": 70.0,
+        "checks": {
+          "brightness_ok": true,
+          "blur_ok": true,
+          "occlusion_ok": false
+        }
+      }
+    },
+    {
+      "name": "monitor_hard_shift",
+      "layer": "overflow_monitor",
+      "expected": "calibration_lost",
+      "got": "calibration_lost",
+      "ok": true,
+      "error": "low_inlier_ratio",
+      "detail": {
+        "drift": {
+          "status": "calibration_lost",
+          "confidence": 0.0,
+          "median_match_distance": 21.6333,
+          "match_count": 404,
+          "error": "low_inlier_ratio"
+        },
+        "health": {
+          "status": "ok",
+          "brightness": 85.315,
+          "laplacian_var": 4898.101,
+          "occlusion_pct": 9.091,
+          "checks": {
+            "brightness_ok": true,
+            "blur_ok": true,
+            "occlusion_ok": true
+          },
+          "error": null
+        },
+        "overflow_alarm": false
+      }
+    },
+    {
+      "name": "monitor_dark",
+      "layer": "overflow_monitor",
+      "expected": "unknown",
+      "got": "unknown",
+      "ok": true,
+      "error": "too_dark",
+      "detail": {
+        "drift": {
+          "status": "calibration_lost",
+          "confidence": 0.0,
+          "median_match_distance": null,
+          "match_count": 0,
+          "error": "insufficient_orb_matches"
+        },
+        "health": {
+          "status": "unknown",
+          "brightness": 6.0,
+          "laplacian_var": 0.4,
+          "occlusion_pct": 100.0,
+          "checks": {
+            "brightness_ok": false,
+            "blur_ok": false,
+            "occlusion_ok": false
+          },
+          "error": "too_dark"
+        },
+        "overflow_alarm": false
+      }
+    },
+    {
+      "name": "monitor_blur",
+      "layer": "overflow_monitor",
+      "expected": "unknown",
+      "got": "unknown",
+      "ok": true,
+      "error": "too_blurry",
+      "detail": {
+        "drift": {
+          "status": "calibration_lost",
+          "confidence": 0.0,
+          "median_match_distance": null,
+          "match_count": 0,
+          "error": "insufficient_orb_matches"
+        },
+        "health": {
+          "status": "unknown",
+          "brightness": 118.919,
+          "laplacian_var": 0.853,
+          "occlusion_pct": 0.0,
+          "checks": {
+            "brightness_ok": true,
+            "blur_ok": false,
+            "occlusion_ok": true
+          },
+          "error": "too_blurry"
+        },
+        "overflow_alarm": false
+      }
+    },
+    {
+      "name": "monitor_occluded",
+      "layer": "overflow_monitor",
+      "expected": "unknown",
+      "got": "unknown",
+      "ok": true,
+      "error": "strip_occluded",
+      "detail": {
+        "drift": {
+          "status": "calibration_lost",
+          "confidence": 0.0,
+          "median_match_distance": null,
+          "match_count": 0,
+          "error": "insufficient_orb_matches"
+        },
+        "health": {
+          "status": "unknown",
+          "brightness": 49.683,
+          "laplacian_var": 879.015,
+          "occlusion_pct": 70.0,
+          "checks": {
+            "brightness_ok": true,
+            "blur_ok": true,
+            "occlusion_ok": false
+          },
+          "error": "strip_occluded"
+        },
+        "overflow_alarm": false
+      }
+    }
+  ]
+}

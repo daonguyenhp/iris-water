@@ -1,0 +1,70 @@
+{
+  "task": "T-704c",
+  "label": "false_alarm_soak_vp2_self_reference_orb",
+  "assumption": "VP2 loop presumed NORMAL; first VP2 frame saved as ORB reference. Alert enters = FA candidates. No ruler GT. Drift enabled (proper ref).",
+  "calib": {
+    "strip_roi_norm": [
+      0.55,
+      0.65,
+      0.3,
+      0.65
+    ],
+    "overflow_y": 0.22,
+    "warn_y": 0.34,
+    "low_y": 0.62,
+    "reference": {
+      "image_path": "data\\overflow\\reference_t704c.jpg",
+      "orb_path": "data\\overflow\\reference_t704c_orb.npz",
+      "n_keypoints": 800,
+      "shape": [
+        720,
+        1280,
+        3
+      ]
+    },
+    "max_drift_px": 8.0,
+    "stable_frame_end_exclusive": 108,
+    "sample_indices": [
+      0,
+      13,
+      26,
+      39,
+      52,
+      65,
+      78,
+      91,
+      104
+    ],
+    "sample_step": 13,
+    "note": "same-camera first-frame ref; drift ENABLED; soak loops only ORB-stable segment before scene cut"
+  },
+  "video": "data\\videos\\Video Project 2.mp4",
+  "interval_sec": 0.75,
+  "frames_fed": 600,
+  "loops": 67,
+  "media_duration_sec": 450.0,
+  "wall_clock_sec": 88.934,
+  "status_hist": {
+    "unknown": 3,
+    "normal": 597
+  },
+  "entries": {
+    "normal": 1,
+    "unknown": 1
+  },
+  "error_hist_top": {
+    "none": 597,
+    "awaiting_recovery": 3
+  },
+  "overflow_alarm_edges": 0,
+  "fault_frames": 3,
+  "unknown_plus_calib_lost_fraction": 0.005,
+  "normal_fraction": 0.995,
+  "mean_latency_ms": 147.889,
+  "mean_level_pct": 66.973,
+  "false_overflow_per_hour": 0.0,
+  "false_alarm_low_per_hour": 0.0,
+  "false_warn_per_hour": 0.0,
+  "false_any_alarmish_per_hour": 0.0,
+  "hours": 0.125
+}

@@ -1,0 +1,29 @@
+﻿T-5xx Overflow Frontend Panel — 2026-12-04 14:30 UTC+7
+========================================
+Scope: T-503..T-510 + T-513 (single pass, overflow- prefix only)
+
+Files touched (canonical .worktrees/overflow ONLY):
+- frontend/index.html  — overview #overflow-panel + #overflow-calib-route wizard
+- frontend/styles.css  — appended .overflow-* industrial styles (no glass/emoji)
+- frontend/app.js      — bindOverflowPanel + startOverflowCalibrationWizard; initDashboard hook
+- docs/overflow/logs/T-5xx-frontend.log (this file)
+- docs/overflow/JOURNAL.md
+- docs/overflow/STATE.md
+
+Checks:
+- node --check frontend/app.js → PASS (exit 0)
+
+Implemented:
+1. Overview panel: status chip (normal/warn/alarm_overflow/alarm_low/unknown/calibration_lost),
+   empty CTA, gauge+marks+rate+confidence, spark from real poll, events filter water_level,
+   settings (enable/log/thresholds/reset), still POST /api/vision/overflow/image
+2. Calibration wizard 6 steps: lines/strips/floor/confirm; undo/draft; keyboard+touch; POST calibration
+3. VI/EN .vi/.en; verb CTAs; unknown/calibration_lost explain copy
+4. CSS matches soft-card / industrial look; responsive grid stacks ≤900px
+
+Known gaps:
+- Freeze live frame may fail under CORS (upload still remains)
+- Reference image_path is client-side path string; server may need prior upload of reference bytes
+- Drag-nudge handles / pinch-zoom not fully implemented (click-tap place + Enter close poly)
+- Threshold marks use SPEC defaults until levels appear in status payload
+- No dedicated SPA route hash; wizard is page-surface tab panel toggle
