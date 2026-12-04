@@ -1,0 +1,48 @@
+# Overflow monitor defaults — mirrored from docs/overflow/SPEC.md
+
+paths:
+  calibrations_dir: data/overflow/calibrations
+
+levels:
+  overflow_pct: 90
+  warn_pct: 75
+  low_pct: 10
+
+timing:
+  confirm_frames: 3
+  clear_frames: 5
+  cooldown_sec: 60
+  interval_sec: 0.75
+  smooth_window: 5
+
+rate:
+  window_sec: 30
+  warn_pct_per_min: 5.0
+
+hysteresis:
+  level_pct: 3.0
+
+measure:
+  method: classical_strip
+  min_confidence: 0.60
+  strip_min_valid: 1
+  smoothing_window: 5
+  contrast_window: 4
+  min_contrast: 8.0
+  edge_margin: 0.10
+  min_col_frac: 0.06
+
+health:
+  orb_min_matches: 20
+  orb_min_inlier_ratio: 0.40
+  max_drift_px: 8.0
+  max_frame_age_sec: 5
+  min_brightness: 35
+  max_brightness: 245
+  max_blur_laplacian_below: 40
+  max_occlusion_pct: 45.0
+
+floor_water:
+  enabled: false
+  min_coverage_pct: 5.0
+  confirm_frames: 3

@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "role": "hard_shift",
+  "shift_px": [
+    18,
+    12
+  ],
+  "note": "beyond max_drift_px=8"
+}
