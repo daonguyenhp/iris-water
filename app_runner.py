@@ -430,8 +430,8 @@ def run_app():
                 alerts = result.alerts
 
             # Frame thô → foam; annotated → MJPEG
-            srv.publish_vision_frame(packet.frame)
-            srv.publish_annotated_frame(annotated_frame)
+            srv.publish_vision_frame(packet.frame, stream=active_stream)
+            srv.publish_annotated_frame(annotated_frame, stream=active_stream)
 
     except (KeyboardInterrupt, SystemExit):
         pass

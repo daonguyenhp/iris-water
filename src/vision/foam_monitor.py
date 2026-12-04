@@ -24,6 +24,8 @@ class FoamMonitor:
         self._last: Optional[Dict[str, Any]] = None
         self._session_max = 0.0
         self._last_event_ts = 0.0
+        self._source_generation = 0
+        self._last_sample_at: Optional[float] = None
         self._get_frame: Optional[Callable[[], Optional[np.ndarray]]] = None
         # Callback every sample: (payload, frame_bgr, create_event: bool)
         self._persist_cb: Optional[
@@ -57,7 +59,11 @@ class FoamMonitor:
 
     def set_enabled(self, enabled: bool) -> None:
         with self._lock:
-            self.enabled = bool(enabled)
+            if self.enabled != enabled:
+                self.enabled = enabled
+                self._source_generation += 1
+                self._last = None
+                self._last_sample_at = None
 
     def set_log_event(self, log_event: bool) -> None:
         with self._lock:
@@ -67,31 +73,44 @@ class FoamMonitor:
         with self._lock:
             self._session_max = 0.0
 
+    def reset_source(self) -> None:
+        with self._lock:
+            self._source_generation += 1
+            self._last = None
+            self._session_max = 0.0
+            self._last_event_ts = 0.0
+            self._last_sample_at = None
+
     def snapshot(self) -> Dict[str, Any]:
         with self._lock:
             return {
                 "enabled": self.enabled,
                 "log_event": self.log_event,
                 "session_max_pct": round(self._session_max, 2),
-                "last": dict(self._last) if self._last else None,
+                "last": dict(self._last) if self.enabled and self._last else None,
             }
 
     def _loop(self) -> None:
         while not self._stop.is_set():
+            started_at = time.monotonic()
             cfg = load_config("foam.yaml")
-            interval = float(cfg.get("camera_loop", {}).get("interval_sec", 2.0))
-            interval = max(0.8, min(interval, 30.0))
+            interval = float(cfg.get("camera_loop", {}).get("interval_sec", 0.75))
+            interval = max(0.5, min(interval, 30.0))
             cooldown = float(cfg.get("thresholds", {}).get("cooldown_sec", 60))
 
             with self._lock:
                 active = self.enabled
+                source_generation = self._source_generation
             if active and self._get_frame is not None:
                 frame = self._get_frame()
                 if frame is not None:
-                    self._analyze(frame, cfg, cooldown)
-            self._stop.wait(interval)
+                    self._analyze(frame, cfg, cooldown, source_generation, started_at)
+            self._stop.wait(max(0.0, interval - (time.monotonic() - started_at)))
 
-    def _analyze(self, frame: np.ndarray, cfg: Dict[str, Any], cooldown: float) -> None:
+    def _analyze(
+        self, frame: np.ndarray, cfg: Dict[str, Any], cooldown: float,
+        source_generation: int, started_at: float,
+    ) -> None:
         result = estimate_foam_coverage(frame, cfg, draw_overlay=True)
         overlay_path = None
         if result.overlay_bgr is not None and result.error is None:
@@ -104,12 +123,19 @@ class FoamMonitor:
         payload = {
             **result.to_dict(),
             "ok": result.error is None,
+            "weights_path": cfg.get("model", {}).get("weights_path"),
             "overlay_path": str(overlay_path) if overlay_path else None,
             "ts": time.time(),
         }
 
-        create_event = False
         with self._lock:
+            if not self.enabled or source_generation != self._source_generation:
+                return
+            if self._last_sample_at is not None:
+                elapsed = started_at - self._last_sample_at
+                if elapsed > 0:
+                    payload["samples_per_sec"] = round(1 / elapsed, 2)
+            self._last_sample_at = started_at
             self._last = payload
             if result.error is None and result.coverage_pct > self._session_max:
                 self._session_max = float(result.coverage_pct)
@@ -122,12 +148,12 @@ class FoamMonitor:
             if create_event:
                 self._last_event_ts = time.time()
 
-        # Always persist observation; event only when create_event
-        if self._persist_cb is not None:
-            try:
-                self._persist_cb(payload, result.overlay_bgr, create_event)
-            except Exception as exc:  # noqa: BLE001
-                print(f"[FoamMonitor] persist failed: {exc}")
+            # Source reset waits for this observation to finish under the current camera.
+            if self._persist_cb is not None:
+                try:
+                    self._persist_cb(payload, result.overlay_bgr, create_event)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[FoamMonitor] persist failed: {exc}")
 
 
 foam_monitor = FoamMonitor()

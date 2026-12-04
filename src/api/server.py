@@ -25,6 +25,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from src.pipeline.realtime_pipeline import RealtimePipeline
 from src.camera.webcam import WebcamStream
+from src.camera.synthetic import SyntheticCameraStream
 from src.camera.rtsp import RTSPStream, build_stream_url, mask_url, probe_stream, validate_stream_url
 from src.camera.video_file import VideoFileStream
 from src.camera.camera_settings import load_camera_config, save_user_camera_settings
@@ -106,6 +107,9 @@ is_running = False
 external_ingestion_loop = False
 latest_annotated_frame: Optional[bytes] = None
 latest_bgr_frame: Optional[Any] = None  # newest BGR for vision monitors (foam)
+latest_vision_seq = 0
+analyzed_vision_seq = 0
+_pipeline_worker_thread: Optional[threading.Thread] = None
 latest_frame_seq = 0  # Incremented on every newly encoded JPEG
 active_ws_clients: List[WebSocket] = []
 event_logger = EventLogger()
@@ -131,11 +135,23 @@ app.include_router(update_routes.router)
 
 
 def _get_latest_bgr_frame() -> Optional[Any]:
+    global analyzed_vision_seq
     with state_lock:
         frame = latest_bgr_frame
-        if frame is None:
+        if frame is None or analyzed_vision_seq == latest_vision_seq:
             return None
-        return frame.copy()
+        analyzed_vision_seq = latest_vision_seq
+    return frame.copy()
+
+
+def _clear_live_frames() -> None:
+    # Called with state_lock held when changing or stopping the source.
+    global latest_bgr_frame, latest_annotated_frame
+    from src.vision.foam_monitor import foam_monitor
+
+    foam_monitor.reset_source()
+    latest_bgr_frame = None
+    latest_annotated_frame = None
 
 
 def ensure_foam_monitor_started() -> Any:
@@ -147,13 +163,16 @@ def ensure_foam_monitor_started() -> Any:
     return foam_monitor
 
 
-def publish_vision_frame(frame: Any) -> None:
-    """Store raw BGR frame for foam / vision monitors (not the pose-annotated HUD)."""
-    global latest_bgr_frame
-    if frame is None:
-        return
+def publish_vision_frame(frame: Any, *, stream: Optional[Any] = None) -> None:
+    """Publish a raw frame from the current, non-simulated source."""
+    global latest_bgr_frame, latest_vision_seq
     with state_lock:
+        if frame is None or not is_running or isinstance(camera_stream, SyntheticCameraStream):
+            return
+        if stream is not None and stream is not camera_stream:
+            return
         latest_bgr_frame = frame
+        latest_vision_seq += 1
 
 
 def _foam_log_event(
@@ -195,7 +214,7 @@ def _foam_log_event(
         camera_id=camera_id,
         camera_name=camera_name,
         latency_ms=payload.get("latency_ms"),
-        model_tag="models/foam/best.pt",
+        model_tag=payload.get("weights_path") or payload.get("backend") or "foam",
         ok=bool(payload.get("ok", True)),
         error=payload.get("error"),
         overlay_path=payload.get("overlay_path"),
@@ -451,8 +470,7 @@ def get_camera_info() -> Dict[str, Any]:
     with state_lock:
         active = is_running and camera_stream is not None and camera_stream.is_opened()
         fps = camera_stream.get_fps() if active and hasattr(camera_stream, "get_fps") else 0.0
-        w = camera_stream.get_width() if active and hasattr(camera_stream, "get_width") else 0
-        h = camera_stream.get_height() if active and hasattr(camera_stream, "get_height") else 0
+        w, h = camera_stream.get_resolution() if active else (0, 0)
         info = dict(current_camera_info)
         # Protect RTSP credentials: never expose raw passwords to the client
         if info.get("rtsp_url"):
@@ -469,7 +487,7 @@ def get_camera_info() -> Dict[str, Any]:
 @app.post("/camera/switch")
 def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
     """Dynamically switch camera source (Webcam, RTSP, Video) without breaking server."""
-    global camera_stream, pipeline_instance, is_running, current_camera_info
+    global camera_stream, pipeline_instance, is_running, current_camera_info, _pipeline_worker_thread
 
     # Validate inputs
     if req.source_type == "rtsp":
@@ -502,6 +520,8 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
             )
 
     with state_lock:
+        is_running = False
+        _clear_live_frames()
         # Release previous camera stream cleanly
         if camera_stream is not None:
             try:
@@ -516,9 +536,14 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
 
         try:
             if req.source_type == "webcam":
-                cam_cfg = load_config("camera.yaml")
-                api_pref = cam_cfg.get("webcam", {}).get("api_preference", "dshow")
-                new_stream = WebcamStream(device_index=req.device_index, api_preference=api_pref)
+                webcam_cfg = load_config("camera.yaml").get("webcam", {})
+                new_stream = WebcamStream(
+                    device_index=req.device_index,
+                    width=webcam_cfg.get("width", 1280),
+                    height=webcam_cfg.get("height", 720),
+                    fps=webcam_cfg.get("fps", 30),
+                    api_preference=webcam_cfg.get("api_preference", "dshow"),
+                )
                 friendly_name = f"Webcam {req.device_index}"
             elif req.source_type == "rtsp":
                 new_stream = RTSPStream.from_config(req.rtsp_url)
@@ -535,12 +560,12 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
                 if req.source_type == "rtsp":
                     diag = diagnose_stream_failure(req.rtsp_url)
                     raise HTTPException(status_code=400, detail=f"{diag['message']} {diag['hint']}".strip())
-                else:
-                    # Fallback to synthetic if hardware webcam fails
-                    from src.camera.synthetic import SyntheticCameraStream
-                    new_stream = SyntheticCameraStream(width=1280, height=720, fps=30)
-                    new_stream.start()
-                    friendly_name += " [Giả lập Synthetic]"
+                if req.source_type == "webcam":
+                    raise HTTPException(
+                        status_code=503,
+                        detail="Không nhận được hình từ webcam. Kiểm tra cổng USB, đóng ứng dụng Camera rồi quét lại.",
+                    )
+                raise HTTPException(status_code=400, detail="Không đọc được khung hình từ video đã chọn.")
 
             camera_stream = new_stream
             current_camera_info.update({
@@ -549,7 +574,7 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
                 "rtsp_url": req.rtsp_url,
                 "video_path": req.video_path,
                 "name": friendly_name,
-                "is_fallback": "Synthetic" in friendly_name,
+                "is_fallback": False,
             })
 
             # Save as default if requested
@@ -571,13 +596,18 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
                 # Resuming after /camera/stop, which stopped the AI worker thread
                 pipeline_instance.start()
 
-            # Ensure background worker is running (the desktop app runs its own ingestion loop)
-            if not is_running:
-                is_running = True
-                if not external_ingestion_loop:
-                    threading.Thread(target=_pipeline_worker_loop, daemon=True, name="PipelineWorker").start()
+            # The desktop launchers drive ingestion themselves.
+            is_running = True
+            if not external_ingestion_loop and (
+                _pipeline_worker_thread is None or not _pipeline_worker_thread.is_alive()
+            ):
+                _pipeline_worker_thread = threading.Thread(
+                    target=_pipeline_worker_loop, daemon=True, name="PipelineWorker"
+                )
+                _pipeline_worker_thread.start()
 
-            res_str = f"{new_stream.get_width()}x{new_stream.get_height()}" if hasattr(new_stream, "get_width") else "1280x720"
+            width, height = new_stream.get_resolution()
+            res_str = f"{width}x{height}"
 
             return {
                 "status": "success",
@@ -593,15 +623,10 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
         except HTTPException:
             raise
         except Exception as e:
-            from src.camera.synthetic import SyntheticCameraStream
-            fallback = SyntheticCameraStream(width=1280, height=720, fps=30)
-            fallback.start()
-            camera_stream = fallback
-            current_camera_info.update({
-                "source_type": "synthetic",
-                "name": "Synthetic (Dự phòng lỗi)",
-                "is_fallback": True,
-            })
+            is_running = False
+            camera_stream = None
+            if new_stream is not None:
+                new_stream.release()
             raise HTTPException(status_code=500, detail=f"Lỗi khi chuyển đổi camera: {str(e)}")
 
 
@@ -662,6 +687,7 @@ def stop_camera() -> Dict[str, Any]:
             return {"status": "not_running", "message": "Pipeline is not running."}
 
         is_running = False
+        _clear_live_frames()
         if hasattr(pipeline_instance, "stop"):
             try:
                 pipeline_instance.stop()
@@ -773,10 +799,13 @@ def shutdown_system() -> Dict[str, Any]:
 
 def _pipeline_worker_loop() -> None:
     """Continuous processing loop running on a dedicated thread."""
-    global latest_annotated_frame, is_running
-
-    while is_running and camera_stream and camera_stream.is_opened():
-        packet = camera_stream.read(timeout=0.5)
+    while True:
+        with state_lock:
+            stream = camera_stream if is_running else None
+        if stream is None or not stream.is_opened():
+            time.sleep(0.05)
+            continue
+        packet = stream.read(timeout=0.5)
         if packet is None or packet.frame is None:
             time.sleep(0.005)
             continue
@@ -788,8 +817,8 @@ def _pipeline_worker_loop() -> None:
             result = pipeline_instance.process_frame(packet.frame, packet.timestamp)
             annotated_frame = result.annotated_frame
 
-        publish_vision_frame(packet.frame)
-        publish_annotated_frame(annotated_frame)
+        publish_vision_frame(packet.frame, stream=stream)
+        publish_annotated_frame(annotated_frame, stream=stream)
 
 
 # ---------------------------------------------------------------------------
@@ -799,21 +828,20 @@ def _pipeline_worker_loop() -> None:
 # whatever is latest and silently drops stale frames.
 # ---------------------------------------------------------------------------
 _encode_cond = threading.Condition()
-_pending_frame: Optional[Any] = None
+_pending_frame: Optional[tuple[Any, Any]] = None
 _encoder_thread: Optional[threading.Thread] = None
 _jpeg_quality = int(load_config("inference.yaml").get("display", {}).get("jpeg_quality", 80))
 
 
-def publish_annotated_frame(frame: Any) -> None:
+def publish_annotated_frame(frame: Any, *, stream: Optional[Any] = None) -> None:
     """Non-blocking: queue the newest annotated BGR frame for the MJPEG web feed."""
-    global _pending_frame, _encoder_thread, latest_bgr_frame
-    # Fallback: if raw vision frame never published, still feed foam monitor
-    if frame is not None:
-        with state_lock:
-            if latest_bgr_frame is None:
-                latest_bgr_frame = frame
+    global _pending_frame, _encoder_thread
+    with state_lock:
+        if frame is None or not is_running or (stream is not None and stream is not camera_stream):
+            return
+        source = camera_stream
     with _encode_cond:
-        _pending_frame = frame
+        _pending_frame = (source, frame)
         if _encoder_thread is None or not _encoder_thread.is_alive():
             _encoder_thread = threading.Thread(target=_jpeg_encoder_loop, daemon=True, name="JpegEncoder")
             _encoder_thread.start()
@@ -826,13 +854,14 @@ def _jpeg_encoder_loop() -> None:
         with _encode_cond:
             while _pending_frame is None:
                 _encode_cond.wait()
-            frame = _pending_frame
+            source, frame = _pending_frame
             _pending_frame = None
         ret, jpeg = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, _jpeg_quality])
         if ret:
             with state_lock:
-                latest_annotated_frame = jpeg.tobytes()
-                latest_frame_seq += 1
+                if is_running and source is camera_stream:
+                    latest_annotated_frame = jpeg.tobytes()
+                    latest_frame_seq += 1
 
 
 
@@ -1131,12 +1160,6 @@ def mjpeg_generator():
 @app.get("/stream/mjpeg")
 def video_mjpeg_feed():
     """MJPEG Live Video Stream for HTML <img> embedding."""
-    global is_running
-    if not is_running:
-        try:
-            start_camera(CameraStartRequest())
-        except Exception as e:
-            print(f"[Warning] Auto-start camera in /stream/mjpeg failed: {e}")
     return StreamingResponse(mjpeg_generator(), media_type="multipart/x-mixed-replace; boundary=frame")
 
 

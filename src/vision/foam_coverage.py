@@ -1,6 +1,6 @@
 """Foam coverage on WWTP basin surface.
 
-Primary backend: YOLO-seg (fine-tuned). Classical HSV is fallback only.
+Backends: fine-tuned YOLO-seg via ONNX Runtime or Ultralytics, and classical HSV.
 Input is always a frame (from camera/video) or a still image — same function.
 """
 
@@ -50,6 +50,7 @@ class FoamCoverageResult:
     sludge: Optional[Dict[str, Any]] = None
     debris: Optional[Dict[str, Any]] = None
     scenarios: Optional[list[Dict[str, Any]]] = None
+    backend: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         d = asdict(self)
@@ -308,8 +309,11 @@ def estimate_foam_coverage(
     t0 = time.perf_counter()
     foam_cfg = _load_foam_cfg(cfg)
     thr = foam_cfg.get("thresholds", {})
+    backend = None
 
     try:
+        model_cfg = foam_cfg.get("model", {})
+        backend = str(model_cfg.get("backend", "yolo")).lower()
         if isinstance(image, (str, Path)):
             path = Path(image)
             if not path.is_absolute():
@@ -322,7 +326,6 @@ def estimate_foam_coverage(
             if frame is None or not hasattr(frame, "shape"):
                 raise ValueError("image ndarray is empty")
 
-        backend = str(foam_cfg.get("model", {}).get("backend", "yolo")).lower()
         roi_cfg = foam_cfg.get("roi", {}).get("box")
         roi, roi_box = _resolve_roi(frame, roi_cfg)
         fh, fw = frame.shape[:2]
@@ -330,6 +333,10 @@ def estimate_foam_coverage(
         det_boxes: list[Tuple[int, int, int, int, float]] = []
         if backend in ("yolo", "yolo_seg", "ultralytics"):
             mask, det_boxes = _foam_mask_yolo(roi, foam_cfg)
+        elif backend == "onnx":
+            from src.vision.foam_onnx import segment_foam_onnx
+
+            mask, det_boxes = segment_foam_onnx(roi, model_cfg)
         elif backend == "classical":
             mask = _foam_mask_classical(roi, foam_cfg)
         else:
@@ -383,6 +390,7 @@ def estimate_foam_coverage(
             sludge=surface_analysis.get("sludge"),
             debris=surface_analysis.get("debris"),
             scenarios=surface_analysis.get("scenarios"),
+            backend=backend,
         )
     except Exception as exc:  # noqa: BLE001 — surface as structured error
         latency_ms = (time.perf_counter() - t0) * 1000.0
@@ -395,4 +403,5 @@ def estimate_foam_coverage(
             roi_pixels=0,
             error=str(exc),
             overlay_bgr=None,
+            backend=backend,
         )
