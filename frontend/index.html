@@ -475,6 +475,274 @@
           </aside>
 
         </div>
+
+        <!-- ================================================================
+             OVERFLOW / WATER LEVEL — Overview panel (T-5xx, overflow- prefix)
+             Hook: after overview-split-grid, inside tab-view-overview
+             ================================================================ -->
+        <section class="soft-card overflow-panel" id="overflow-panel" aria-labelledby="overflow-panel-title">
+          <div class="pane-toolbar overflow-panel-toolbar">
+            <span class="pane-section-title" id="overflow-panel-title">
+              <span class="vi">Mực nước / Tràn bể</span>
+              <span class="en">Water level / Overflow</span>
+            </span>
+            <span class="state-chip" id="overflow-state-chip" data-overflow-status="unknown">
+              <span class="vi">Không xác định</span><span class="en">Unknown</span>
+            </span>
+          </div>
+
+          <div class="overflow-panel-grid">
+            <div class="overflow-glance-col">
+              <div class="overflow-status-card" id="overflow-status-card">
+                <div class="overflow-empty-hint" id="overflow-empty-hint">
+                  <h3 class="overflow-empty-title">
+                    <span class="vi">Chưa có vạch mực nước</span>
+                    <span class="en">No water-level marks yet</span>
+                  </h3>
+                  <p class="overflow-empty-support">
+                    <span class="vi">Hiệu chuẩn một lần cho camera này để % mực nước và báo động đáng tin cậy.</span>
+                    <span class="en">Calibrate once for this camera so level % and alarms are trustworthy.</span>
+                  </p>
+                  <button type="button" class="btn-cam-primary overflow-cta-start" id="btn-overflow-start-calib">
+                    <span class="vi">Vẽ vạch mực nước để bắt đầu</span>
+                    <span class="en">Draw water-level marks to start</span>
+                  </button>
+                </div>
+
+                <div class="overflow-live-metrics" id="overflow-live-metrics" hidden>
+                  <div class="overflow-metric-row">
+                    <span class="overflow-metric-label">
+                      <span class="vi">Mực nước</span><span class="en">Level</span>
+                    </span>
+                    <strong class="num-mono overflow-metric-value" id="overflow-level-pct">—</strong>
+                  </div>
+                  <div class="overflow-metric-row">
+                    <span class="overflow-metric-label">
+                      <span class="vi">Độ tin cậy</span><span class="en">Confidence</span>
+                    </span>
+                    <strong class="num-mono overflow-metric-value" id="overflow-confidence-txt">—</strong>
+                  </div>
+                  <div class="overflow-metric-row">
+                    <span class="overflow-metric-label">
+                      <span class="vi">Độ trễ</span><span class="en">Latency</span>
+                    </span>
+                    <strong class="num-mono overflow-metric-value" id="overflow-latency-txt">—</strong>
+                  </div>
+                  <p class="overflow-status-explain" id="overflow-status-explain" hidden></p>
+                </div>
+              </div>
+
+              <div class="overflow-gauge" id="overflow-gauge" aria-label="Water level gauge">
+                <div class="overflow-ruler-track">
+                  <div class="overflow-ruler-fill" id="overflow-ruler-fill" style="height: 0%;"></div>
+                  <div class="overflow-ruler-mark overflow-mark-overflow" id="overflow-mark-overflow" style="bottom: 90%;">
+                    <span class="overflow-mark-label">90%</span>
+                  </div>
+                  <div class="overflow-ruler-mark overflow-mark-warn" id="overflow-mark-warn" style="bottom: 75%;">
+                    <span class="overflow-mark-label">75%</span>
+                  </div>
+                  <div class="overflow-ruler-mark overflow-mark-low" id="overflow-mark-low" style="bottom: 10%;">
+                    <span class="overflow-mark-label">10%</span>
+                  </div>
+                </div>
+                <div class="overflow-trend" id="overflow-trend">
+                  <span class="overflow-trend-label">
+                    <span class="vi">Tốc độ (điểm%/phút)</span>
+                    <span class="en">Rate (pp/min)</span>
+                  </span>
+                  <strong class="num-mono" id="overflow-rate-txt">—</strong>
+                  <canvas id="overflow-spark" class="overflow-spark" width="120" height="28" aria-hidden="true"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="overflow-support-col">
+              <div class="overflow-calib-panel" id="overflow-calib-panel">
+                <div class="overflow-block-head">
+                  <span class="vi">Hiệu chuẩn</span><span class="en">Calibration</span>
+                </div>
+                <p class="overflow-calib-health" id="overflow-calib-health">
+                  <span class="vi">Chưa có hiệu chuẩn</span>
+                  <span class="en">No calibration loaded</span>
+                </p>
+                <div class="overflow-calib-actions">
+                  <button type="button" class="btn-inline-reset" id="btn-overflow-draw-lines">
+                    <span class="vi">Vẽ / sửa vạch</span>
+                    <span class="en">Draw / edit lines</span>
+                  </button>
+                  <button type="button" class="btn-inline-reset" id="btn-overflow-recalibrate">
+                    <span class="vi">Hiệu chuẩn lại</span>
+                    <span class="en">Recalibrate</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-events" id="overflow-events">
+                <div class="overflow-block-head">
+                  <span class="vi">Sự kiện mực nước</span>
+                  <span class="en">Water-level events</span>
+                </div>
+                <ul class="overflow-events-list" id="overflow-events-list"></ul>
+                <div class="overflow-empty-events" id="overflow-empty-events">
+                  <p class="overflow-empty-events-title">
+                    <span class="vi">Chưa có sự kiện mực nước</span>
+                    <span class="en">No water-level events yet</span>
+                  </p>
+                  <p class="overflow-empty-events-support">
+                    <span class="vi">Sự kiện xuất hiện khi giám sát ghi nhận cảnh báo hoặc báo động trong ca này.</span>
+                    <span class="en">Events appear when the monitor logs a warn or alarm during this shift.</span>
+                  </p>
+                </div>
+              </div>
+
+              <div class="overflow-settings" id="overflow-settings">
+                <div class="overflow-block-head">
+                  <span class="vi">Cài đặt giám sát</span>
+                  <span class="en">Monitor settings</span>
+                </div>
+                <label class="fancy-check-row">
+                  <input type="checkbox" id="overflow-monitor-enabled" checked>
+                  <span>
+                    <span class="vi">Bật giám sát mực nước</span>
+                    <span class="en">Enable water-level monitor</span>
+                  </span>
+                </label>
+                <label class="fancy-check-row">
+                  <input type="checkbox" id="overflow-log-event" checked>
+                  <span>
+                    <span class="vi">Ghi nhật ký sự kiện mực nước</span>
+                    <span class="en">Log water-level events</span>
+                  </span>
+                </label>
+                <div class="overflow-thresholds" id="overflow-thresholds">
+                  <span class="vi">Ngưỡng:</span><span class="en">Thresholds:</span>
+                  <span class="num-mono" id="overflow-thr-low">low 10%</span>
+                  <span class="num-mono" id="overflow-thr-warn">warn 75%</span>
+                  <span class="num-mono" id="overflow-thr-overflow">overflow 90%</span>
+                </div>
+                <div class="overflow-settings-actions">
+                  <button type="button" class="btn-inline-reset" id="btn-overflow-reset-source">
+                    <span class="vi">Đặt lại nguồn</span>
+                    <span class="en">Reset source</span>
+                  </button>
+                </div>
+                <div class="overflow-still-check" id="overflow-still-check">
+                  <label for="overflow-still-input" class="overflow-still-label">
+                    <span class="vi">Kiểm tra ảnh tĩnh</span>
+                    <span class="en">Still-image check</span>
+                  </label>
+                  <div class="overflow-still-row">
+                    <input type="file" id="overflow-still-input" name="overflow-still-input" accept="image/jpeg,image/png,image/webp,image/bmp" class="overflow-still-input">
+                    <button type="button" class="btn-cam-primary" id="btn-overflow-still-run">
+                      <span class="vi">Phân tích ảnh</span>
+                      <span class="en">Analyze image</span>
+                    </button>
+                  </div>
+                  <p class="overflow-still-feedback" id="overflow-still-feedback" hidden></p>
+                </div>
+                <div class="sop-telemetry-line" id="overflow-monitor-status">Standby…</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Overflow calibration wizard (page surface, not modal) -->
+      <div class="app-tab-view overflow-calib-route" id="overflow-calib-route" data-tab-panel="overflow-calib" hidden>
+        <div class="overflow-calib-shell" id="overflow-calib-shell">
+          <header class="overflow-calib-chrome">
+            <div class="overflow-calib-progress" id="overflow-calib-progress" aria-live="polite">
+              <span class="vi">Bước</span><span class="en">Step</span>
+              <strong id="overflow-calib-step-num">1</strong>
+              <span aria-hidden="true">/</span>
+              <span>6</span>
+              <span class="overflow-calib-step-name" id="overflow-calib-step-name">
+                <span class="vi">Vạch tràn</span><span class="en">Overflow line</span>
+              </span>
+            </div>
+            <button type="button" class="btn-inline-reset" id="btn-overflow-calib-exit">
+              <span class="vi">Thoát hiệu chuẩn</span>
+              <span class="en">Exit calibration</span>
+            </button>
+          </header>
+          <div class="overflow-calib-banner" id="overflow-calib-draft-banner" hidden>
+            <span id="overflow-calib-draft-msg">
+              <span class="vi">Đã khôi phục bản nháp</span>
+              <span class="en">Draft restored</span>
+            </span>
+            <button type="button" class="btn-inline-reset" id="btn-overflow-discard-draft">
+              <span class="vi">Hủy bản nháp</span>
+              <span class="en">Discard draft</span>
+            </button>
+          </div>
+          <div class="overflow-calib-body">
+            <div class="overflow-calib-canvas-wrap">
+              <canvas id="overflow-calib-canvas" class="overflow-calib-canvas" tabindex="0" aria-label="Calibration canvas"></canvas>
+              <div class="overflow-calib-toolbar" role="toolbar" aria-label="Canvas tools">
+                <button type="button" class="btn-inline-reset" id="btn-overflow-undo" title="Ctrl+Z">
+                  <span class="vi">Hoàn tác</span><span class="en">Undo last edit</span>
+                </button>
+                <button type="button" class="btn-inline-reset" id="btn-overflow-redo" title="Ctrl+Shift+Z">
+                  <span class="vi">Làm lại</span><span class="en">Redo</span>
+                </button>
+                <label class="overflow-calib-frame-pick">
+                  <span class="vi">Khung tham chiếu</span><span class="en">Reference frame</span>
+                  <input type="file" id="overflow-calib-frame-input" accept="image/jpeg,image/png,image/webp,image/bmp">
+                </label>
+                <button type="button" class="btn-inline-reset" id="btn-overflow-freeze-live">
+                  <span class="vi">Chụp khung live</span>
+                  <span class="en">Freeze live frame</span>
+                </button>
+              </div>
+            </div>
+            <aside class="overflow-calib-side">
+              <h3 id="overflow-calib-side-title">
+                <span class="vi">Vạch tràn</span><span class="en">Overflow line</span>
+              </h3>
+              <p class="overflow-calib-helper" id="overflow-calib-helper">
+                <span class="vi">Đặt 2 điểm trên khung hình; đường ngang theo mép bể.</span>
+                <span class="en">Place 2 endpoints on the frame; line spans the basin edge.</span>
+              </p>
+              <div class="overflow-calib-fields" id="overflow-calib-fields"></div>
+              <p class="overflow-calib-error" id="overflow-calib-error" hidden></p>
+              <div class="overflow-calib-footer">
+                <button type="button" class="btn-cam-secondary" id="btn-overflow-calib-back">
+                  <span class="vi">Quay lại</span><span class="en">Go back</span>
+                </button>
+                <button type="button" class="btn-cam-primary" id="btn-overflow-calib-next">
+                  <span class="vi">Bước tiếp</span><span class="en">Next step</span>
+                </button>
+                <button type="button" class="btn-cam-primary" id="btn-overflow-calib-save" hidden>
+                  <span class="vi">Lưu hiệu chuẩn</span><span class="en">Save calibration</span>
+                </button>
+                <button type="button" class="btn-inline-reset" id="btn-overflow-skip-floor" hidden>
+                  <span class="vi">Bỏ qua ROI sàn</span><span class="en">Skip floor ROI</span>
+                </button>
+                <button type="button" class="btn-inline-reset" id="btn-overflow-add-strip" hidden>
+                  <span class="vi">Thêm dải đo</span><span class="en">Add strip</span>
+                </button>
+              </div>
+            </aside>
+          </div>
+          <div class="overflow-calib-confirm-dlg" id="overflow-calib-confirm-dlg" hidden role="dialog" aria-modal="true" aria-labelledby="overflow-calib-confirm-title">
+            <div class="overflow-calib-confirm-card">
+              <h4 id="overflow-calib-confirm-title">
+                <span class="vi">Thay hiệu chuẩn?</span>
+                <span class="en">Replace calibration?</span>
+              </h4>
+              <p id="overflow-calib-confirm-body"></p>
+              <div class="overflow-calib-confirm-actions">
+                <button type="button" class="btn-cam-secondary" id="btn-overflow-calib-cancel-replace">
+                  <span class="vi">Hủy</span><span class="en">Cancel</span>
+                </button>
+                <button type="button" class="btn-cam-primary overflow-btn-destructive" id="btn-overflow-calib-do-replace">
+                  <span class="vi">Thay hiệu chuẩn</span>
+                  <span class="en">Replace calibration</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- ====================================================================

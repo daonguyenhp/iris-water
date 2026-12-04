@@ -132,6 +132,10 @@ def _apply_telegram_settings_to_pipeline(settings: TelegramSettings) -> None:
 app.include_router(telegram_routes.router)
 telegram_routes.add_settings_listener(_apply_telegram_settings_to_pipeline)
 app.include_router(update_routes.router)
+# overflow-router: water-level API (append-only; do not reorder foam/debris)
+from src.api import overflow_routes  # overflow-router
+
+app.include_router(overflow_routes.router)  # overflow-router
 
 
 def _get_latest_bgr_frame() -> Optional[Any]:
@@ -232,6 +236,15 @@ async def _capture_running_event_loop() -> None:
         ensure_foam_monitor_started()
     except Exception as exc:  # noqa: BLE001
         print(f"[FoamMonitor] start skipped: {exc}")
+    # overflow-startup: wire latest BGR frames + persist_cb → emit_overflow_event
+    try:
+        overflow_routes.ensure_overflow_monitor_started(
+            get_frame=_get_latest_bgr_frame,
+            event_logger=event_logger,
+            get_camera_name=lambda: current_camera_info.get("name"),
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[OverflowMonitor] start skipped: {exc}")
 
 current_camera_info: Dict[str, Any] = {
     "source_type": "webcam",

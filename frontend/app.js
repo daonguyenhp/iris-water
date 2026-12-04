@@ -3419,6 +3419,1276 @@
     }
   }
 
+  // =========================================================================
+  // OVERFLOW / WATER LEVEL PANEL (T-5xx) — overflow- prefix only
+  // Appended block; polls /api/vision/overflow/* independently of foam.
+  // =========================================================================
+  function bindOverflowPanel() {
+    const OV_API = `${API_BASE}/api/vision/overflow`;
+    const DEFAULT_THR = { low: 10, warn: 75, overflow: 90 };
+    const STATUS_LABELS = {
+      normal: { vi: "Bình thường", en: "Normal" },
+      warn: { vi: "Chú ý", en: "Warn" },
+      alarm_overflow: { vi: "Báo động tràn", en: "Overflow alarm" },
+      alarm_low: { vi: "Báo động thấp", en: "Low alarm" },
+      unknown: { vi: "Không xác định", en: "Unknown" },
+      calibration_lost: { vi: "Mất hiệu chuẩn", en: "Calibration lost" },
+    };
+    const STATUS_EXPLAIN = {
+      unknown: {
+        vi: "Độ tin cậy hoặc chất lượng khung hình chưa đủ — không báo tràn. Kiểm tra ánh sáng / hiệu chuẩn.",
+        en: "Confidence or frame quality is insufficient — never treated as overflow. Check lighting or calibration.",
+      },
+      calibration_lost: {
+        vi: "Cảnh không khớp hiệu chuẩn (lệch camera / che khuất). Vẽ lại vạch mực nước trước khi tin %.",
+        en: "Scene no longer matches calibration (camera drift / occlusion). Re-draw water-level marks before trusting %.",
+      },
+    };
+
+    const elPanel = document.getElementById("overflow-panel");
+    if (!elPanel) return;
+
+    const elChip = document.getElementById("overflow-state-chip");
+    const elEmpty = document.getElementById("overflow-empty-hint");
+    const elLive = document.getElementById("overflow-live-metrics");
+    const elLevel = document.getElementById("overflow-level-pct");
+    const elConf = document.getElementById("overflow-confidence-txt");
+    const elLat = document.getElementById("overflow-latency-txt");
+    const elExplain = document.getElementById("overflow-status-explain");
+    const elFill = document.getElementById("overflow-ruler-fill");
+    const elRate = document.getElementById("overflow-rate-txt");
+    const elSpark = document.getElementById("overflow-spark");
+    const elCalibHealth = document.getElementById("overflow-calib-health");
+    const elEventsList = document.getElementById("overflow-events-list");
+    const elEmptyEvents = document.getElementById("overflow-empty-events");
+    const elEnabled = document.getElementById("overflow-monitor-enabled");
+    const elLog = document.getElementById("overflow-log-event");
+    const elMonStatus = document.getElementById("overflow-monitor-status");
+    const elThrLow = document.getElementById("overflow-thr-low");
+    const elThrWarn = document.getElementById("overflow-thr-warn");
+    const elThrOv = document.getElementById("overflow-thr-overflow");
+    const elMarkLow = document.getElementById("overflow-mark-low");
+    const elMarkWarn = document.getElementById("overflow-mark-warn");
+    const elMarkOv = document.getElementById("overflow-mark-overflow");
+    const elStillInput = document.getElementById("overflow-still-input");
+    const elStillRun = document.getElementById("btn-overflow-still-run");
+    const elStillFb = document.getElementById("overflow-still-feedback");
+    const elCalibRoute = document.getElementById("overflow-calib-route");
+    const elOverview = document.getElementById("tab-view-overview");
+
+    let thr = { ...DEFAULT_THR };
+    let trendBuf = [];
+    let lastCameraId = "wwtp-camera-01";
+    let hadCalibration = false;
+
+    function bilingual(vi, en) {
+      return `<span class="vi">${vi}</span><span class="en">${en}</span>`;
+    }
+
+    function setChip(status) {
+      const key = STATUS_LABELS[status] ? status : "unknown";
+      if (!elChip) return;
+      elChip.setAttribute("data-overflow-status", key);
+      const L = STATUS_LABELS[key];
+      elChip.innerHTML = bilingual(L.vi, L.en);
+      if (elExplain) {
+        const ex = STATUS_EXPLAIN[key];
+        if (ex) {
+          elExplain.hidden = false;
+          elExplain.innerHTML = bilingual(ex.vi, ex.en);
+        } else {
+          elExplain.hidden = true;
+          elExplain.textContent = "";
+        }
+      }
+    }
+
+    function applyThresholds(levels) {
+      if (!levels) return;
+      if (levels.low_pct != null) thr.low = Number(levels.low_pct);
+      if (levels.warn_pct != null) thr.warn = Number(levels.warn_pct);
+      if (levels.overflow_pct != null) thr.overflow = Number(levels.overflow_pct);
+      if (elThrLow) elThrLow.textContent = `low ${thr.low}%`;
+      if (elThrWarn) elThrWarn.textContent = `warn ${thr.warn}%`;
+      if (elThrOv) elThrOv.textContent = `overflow ${thr.overflow}%`;
+      if (elMarkLow) {
+        elMarkLow.style.bottom = `${thr.low}%`;
+        elMarkLow.querySelector(".overflow-mark-label").textContent = `${thr.low}%`;
+      }
+      if (elMarkWarn) {
+        elMarkWarn.style.bottom = `${thr.warn}%`;
+        elMarkWarn.querySelector(".overflow-mark-label").textContent = `${thr.warn}%`;
+      }
+      if (elMarkOv) {
+        elMarkOv.style.bottom = `${thr.overflow}%`;
+        elMarkOv.querySelector(".overflow-mark-label").textContent = `${thr.overflow}%`;
+      }
+    }
+
+    function drawSpark() {
+      if (!elSpark) return;
+      const ctx = elSpark.getContext("2d");
+      const w = elSpark.width;
+      const h = elSpark.height;
+      ctx.clearRect(0, 0, w, h);
+      if (trendBuf.length < 2) return;
+      const vals = trendBuf.map((p) => p.v).filter((v) => typeof v === "number");
+      if (vals.length < 2) return;
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const span = Math.max(max - min, 1);
+      ctx.strokeStyle = "#0066cc";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      vals.forEach((v, i) => {
+        const x = (i / (vals.length - 1)) * (w - 2) + 1;
+        const y = h - 2 - ((v - min) / span) * (h - 4);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function pushTrend(levelPct) {
+      if (typeof levelPct !== "number" || Number.isNaN(levelPct)) return;
+      trendBuf.push({ t: Date.now(), v: levelPct });
+      if (trendBuf.length > 40) trendBuf = trendBuf.slice(-40);
+      drawSpark();
+    }
+
+    function showEmpty(show) {
+      if (elEmpty) elEmpty.hidden = !show;
+      if (elLive) elLive.hidden = show;
+    }
+
+    function applyOverflowSnapshot(payload) {
+      if (!payload) return;
+      const mon = payload.monitor || payload;
+      const last = payload.last_result || mon.last || null;
+      const calibOk = Boolean(payload.calibration_available || mon.calibration_loaded);
+      hadCalibration = calibOk;
+      if (mon.camera_id) lastCameraId = mon.camera_id;
+
+      if (elEnabled && typeof mon.enabled === "boolean") elEnabled.checked = mon.enabled;
+      if (elLog && typeof mon.log_event === "boolean") elLog.checked = mon.log_event;
+
+      if (elCalibHealth) {
+        elCalibHealth.innerHTML = calibOk
+          ? bilingual("Đã có hiệu chuẩn", "Calibration loaded")
+          : bilingual("Chưa có hiệu chuẩn", "No calibration loaded");
+      }
+
+      if (!calibOk) {
+        showEmpty(true);
+        setChip("unknown");
+        if (elMonStatus) {
+          elMonStatus.textContent = mon.enabled
+            ? "Monitor on · waiting for calibration"
+            : "Monitor off";
+        }
+        if (elFill) {
+          elFill.style.height = "0%";
+          elFill.className = "overflow-ruler-fill is-fault";
+        }
+        if (elLevel) elLevel.textContent = "—";
+        if (elConf) elConf.textContent = "—";
+        if (elLat) elLat.textContent = "—";
+        if (elRate) elRate.textContent = "—";
+        return;
+      }
+
+      showEmpty(false);
+      if (!last) {
+        setChip("unknown");
+        if (elMonStatus) elMonStatus.textContent = mon.enabled ? "Calibrated · waiting for frame" : "Monitor off";
+        return;
+      }
+
+      const status = last.status || "unknown";
+      setChip(status);
+      const level = last.level_pct;
+      const conf = last.confidence;
+      const rate = last.rate;
+      const lat = last.latency_ms;
+
+      if (elLevel) {
+        elLevel.textContent = typeof level === "number" ? `${level.toFixed(1)}%` : "—";
+      }
+      if (elConf) {
+        elConf.textContent = typeof conf === "number" ? conf.toFixed(2) : "—";
+      }
+      if (elLat) {
+        elLat.textContent = typeof lat === "number" ? `${Math.round(lat)} ms` : "—";
+      }
+      if (elRate) {
+        elRate.textContent = typeof rate === "number" ? rate.toFixed(2) : "—";
+      }
+      if (elFill) {
+        const pct = typeof level === "number" ? Math.max(0, Math.min(100, level)) : 0;
+        elFill.style.height = `${pct}%`;
+        elFill.className = "overflow-ruler-fill";
+        if (status === "alarm_overflow" || status === "alarm_low") elFill.classList.add("is-alarm");
+        else if (status === "warn") elFill.classList.add("is-warn");
+        else if (status === "unknown" || status === "calibration_lost") elFill.classList.add("is-fault");
+      }
+      pushTrend(typeof level === "number" ? level : null);
+      if (elMonStatus) {
+        elMonStatus.textContent = mon.enabled
+          ? `Live · ${status}${typeof level === "number" ? ` · ${level.toFixed(1)}%` : ""}`
+          : "Monitor off";
+      }
+    }
+
+    async function pollOverflowStatus() {
+      try {
+        const res = await apiFetch(`${OV_API}/status`);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        applyOverflowSnapshot(data);
+      } catch (_) {
+        if (elMonStatus) elMonStatus.textContent = "API offline";
+        setChip("unknown");
+      }
+    }
+
+    async function pushOverflowMonitor(body) {
+      try {
+        const res = await apiFetch(`${OV_API}/monitor`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) applyOverflowSnapshot({ monitor: data, calibration_available: data.calibration_loaded, last_result: data.last });
+      } catch (_) {}
+    }
+
+    async function refreshOverflowEvents() {
+      if (!elEventsList) return;
+      try {
+        const res = await apiFetch(`${API_BASE}/events?limit=40`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const events = (data.events || data || []).filter((e) => e.event_type === "water_level");
+        elEventsList.innerHTML = "";
+        if (!events.length) {
+          if (elEmptyEvents) elEmptyEvents.hidden = false;
+          return;
+        }
+        if (elEmptyEvents) elEmptyEvents.hidden = true;
+        events.slice(0, 12).forEach((evt) => {
+          const li = document.createElement("li");
+          li.className = "overflow-event-item";
+          const st = (evt.result && evt.result.status) || "—";
+          const lp = evt.result && evt.result.level_pct != null ? `${Number(evt.result.level_pct).toFixed(1)}%` : "—";
+          const ts = evt.timestamp || "";
+          li.innerHTML = `<span><strong>${st}</strong> · ${lp}<br><span class="num-mono">${ts}</span></span>`;
+          elEventsList.appendChild(li);
+        });
+      } catch (_) {}
+    }
+
+    function openCalibWizard() {
+      if (elCalibRoute) {
+        elCalibRoute.hidden = false;
+        elCalibRoute.classList.add("active");
+      }
+      if (elOverview) elOverview.classList.remove("active");
+      startOverflowCalibrationWizard({
+        cameraId: lastCameraId,
+        apiBase: OV_API,
+        onExit: () => {
+          if (elCalibRoute) {
+            elCalibRoute.hidden = true;
+            elCalibRoute.classList.remove("active");
+          }
+          if (elOverview) elOverview.classList.add("active");
+          pollOverflowStatus();
+        },
+        onSaved: () => {
+          hadCalibration = true;
+          pollOverflowStatus();
+          refreshOverflowEvents();
+        },
+      });
+    }
+
+    ["btn-overflow-start-calib", "btn-overflow-draw-lines", "btn-overflow-recalibrate"].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", openCalibWizard);
+    });
+
+    if (elEnabled) {
+      elEnabled.addEventListener("change", () => pushOverflowMonitor({ enabled: elEnabled.checked }));
+    }
+    if (elLog) {
+      elLog.addEventListener("change", () => pushOverflowMonitor({ log_event: elLog.checked }));
+    }
+    const elReset = document.getElementById("btn-overflow-reset-source");
+    if (elReset) {
+      elReset.addEventListener("click", () => pushOverflowMonitor({ reset_source: true }));
+    }
+
+    if (elStillRun && elStillInput) {
+      elStillRun.addEventListener("click", async () => {
+        const file = elStillInput.files && elStillInput.files[0];
+        if (!file) {
+          if (elStillFb) {
+            elStillFb.hidden = false;
+            elStillFb.className = "overflow-still-feedback is-error";
+            elStillFb.innerHTML = bilingual("Chọn một ảnh trước khi phân tích.", "Choose an image before analyzing.");
+          }
+          return;
+        }
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("log_event", elLog && elLog.checked ? "true" : "false");
+        if (lastCameraId) fd.append("camera_id", lastCameraId);
+        elStillRun.disabled = true;
+        try {
+          const res = await apiFetch(`${OV_API}/image`, { method: "POST", body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (elStillFb) {
+            elStillFb.hidden = false;
+            if (!res.ok || data.status === "unknown" || data.status === "calibration_lost" || data.error) {
+              elStillFb.className = "overflow-still-feedback is-error";
+              const msg = (data.detail && data.detail.message) || data.error || data.status || "Analyze failed";
+              elStillFb.textContent = String(msg);
+            } else {
+              elStillFb.className = "overflow-still-feedback is-ok";
+              elStillFb.textContent = `${data.status} · ${data.level_pct != null ? Number(data.level_pct).toFixed(1) + "%" : "—"} · ${data.latency_ms != null ? Math.round(data.latency_ms) + " ms" : ""}`;
+              applyOverflowSnapshot({
+                monitor: { enabled: elEnabled ? elEnabled.checked : true, log_event: elLog ? elLog.checked : true, calibration_loaded: true, camera_id: lastCameraId, last: data },
+                calibration_available: true,
+                last_result: data,
+              });
+            }
+          }
+        } catch (err) {
+          if (elStillFb) {
+            elStillFb.hidden = false;
+            elStillFb.className = "overflow-still-feedback is-error";
+            elStillFb.textContent = String(err.message || err);
+          }
+        } finally {
+          elStillRun.disabled = false;
+        }
+      });
+    }
+
+    applyThresholds(DEFAULT_THR);
+    pollOverflowStatus();
+    refreshOverflowEvents();
+    setInterval(pollOverflowStatus, 2000);
+    setInterval(refreshOverflowEvents, 8000);
+  }
+
+  function startOverflowCalibrationWizard(opts) {
+    const apiBase = opts.apiBase;
+    const onExit = opts.onExit || (() => {});
+    const onSaved = opts.onSaved || (() => {});
+    let cameraId = opts.cameraId || "wwtp-camera-01";
+
+    const STEPS = [
+      { id: "overflow_line", vi: "Vạch tràn", en: "Overflow line", helperVi: "Đặt 2 điểm trên khung hình; đường ngang theo mép bể.", helperEn: "Place 2 endpoints on the frame; line spans the basin edge." },
+      { id: "warn_line", vi: "Vạch chú ý", en: "Warn line", helperVi: "Vạch chú ý phải nằm giữa vạch tràn và vạch thấp.", helperEn: "Warn line must sit between overflow and low." },
+      { id: "low_line", vi: "Vạch thấp", en: "Low line", helperVi: "Đặt vạch thấp gần đáy vùng đo.", helperEn: "Place the low line near the bottom of the gauge region." },
+      { id: "measurement_strips", vi: "Dải đo", en: "Measurement strips", helperVi: "Vẽ ≥1 dải đo đứng (đa giác). Cần ít nhất một dải.", helperEn: "Draw ≥1 vertical strip ROI (polygon). At least one strip is required." },
+      { id: "floor_roi", vi: "ROI sàn", en: "Floor ROI", helperVi: "Tùy chọn: đa giác sàn ướt, hoặc bỏ qua.", helperEn: "Optional wet-floor polygon, or skip." },
+      { id: "confirm", vi: "Xác nhận", en: "Confirm", helperVi: "Kiểm tra hình học và lưu hiệu chuẩn.", helperEn: "Review geometry and save calibration." },
+    ];
+
+    const canvas = document.getElementById("overflow-calib-canvas");
+    if (!canvas) {
+      onExit();
+      return;
+    }
+    const ctx = canvas.getContext("2d");
+    const elStepNum = document.getElementById("overflow-calib-step-num");
+    const elStepName = document.getElementById("overflow-calib-step-name");
+    const elSideTitle = document.getElementById("overflow-calib-side-title");
+    const elHelper = document.getElementById("overflow-calib-helper");
+    const elFields = document.getElementById("overflow-calib-fields");
+    const elError = document.getElementById("overflow-calib-error");
+    const elNext = document.getElementById("btn-overflow-calib-next");
+    const elBack = document.getElementById("btn-overflow-calib-back");
+    const elSave = document.getElementById("btn-overflow-calib-save");
+    const elSkipFloor = document.getElementById("btn-overflow-skip-floor");
+    const elAddStrip = document.getElementById("btn-overflow-add-strip");
+    const elDraftBanner = document.getElementById("overflow-calib-draft-banner");
+    const elDlg = document.getElementById("overflow-calib-confirm-dlg");
+
+    const draftKey = `draft:overflow-calib:${cameraId}`;
+    const HANDLE_HIT_CSS = 44; // touch-friendly hit target (CSS px)
+    const NUDGE_FINE = 0.001;
+    const NUDGE_COARSE = 0.01;
+    let step = 0;
+    let frameImg = null;
+    let imageSize = { width: 1280, height: 720 };
+    let placing = [];
+    let selectedHandle = null; // { kind, key?, stripIndex?, pointIndex }
+    let dragState = null; // { handle, moved }
+    let history = [];
+    let future = [];
+    let existingCalib = false;
+    let referencePath = null;
+    let referenceCaptured = false; // true when freeze/upload loaded a frame this session
+
+    function defaultDraft() {
+      return {
+        schema_version: "1.0",
+        camera_id: cameraId,
+        image_size: { ...imageSize },
+        overflow_line: [[0.1, 0.25], [0.9, 0.25]],
+        warn_line: [[0.1, 0.38], [0.9, 0.38]],
+        low_line: [[0.1, 0.82], [0.9, 0.82]],
+        measurement_strips: [
+          { id: "strip-1", roi: [[0.08, 0.2], [0.18, 0.2], [0.18, 0.9], [0.08, 0.9]], top_pct: 100, bottom_pct: 0 },
+        ],
+        floor_roi: null,
+        reference: { image_path: "", orb_descriptors_path: null },
+      };
+    }
+
+    let draft = defaultDraft();
+
+    function pushHistory() {
+      history.push(JSON.stringify(draft));
+      if (history.length > 40) history.shift();
+      future = [];
+    }
+
+    function persistDraft() {
+      draft.camera_id = cameraId;
+      draft.image_size = { ...imageSize };
+      draft._editedAt = Date.now();
+      try {
+        const raw = JSON.stringify(draft);
+        sessionStorage.setItem(draftKey, raw);
+        localStorage.setItem(draftKey, raw);
+      } catch (_) {}
+    }
+
+    function restoreDraft() {
+      try {
+        const raw = sessionStorage.getItem(draftKey) || localStorage.getItem(draftKey);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.schema_version === "1.0") {
+          draft = parsed;
+          if (parsed.image_size) imageSize = parsed.image_size;
+          if (elDraftBanner) elDraftBanner.hidden = false;
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function clearDraft() {
+      try {
+        sessionStorage.removeItem(draftKey);
+        localStorage.removeItem(draftKey);
+      } catch (_) {}
+      if (elDraftBanner) elDraftBanner.hidden = true;
+    }
+
+    function meanY(line) {
+      if (!line || line.length < 2) return null;
+      return (line[0][1] + line[1][1]) / 2;
+    }
+
+    function showError(msg) {
+      if (!elError) return;
+      if (!msg) {
+        elError.hidden = true;
+        elError.textContent = "";
+        return;
+      }
+      elError.hidden = false;
+      elError.textContent = msg;
+    }
+
+    function validateStep(idx) {
+      const id = STEPS[idx].id;
+      if (id === "overflow_line" || id === "warn_line" || id === "low_line") {
+        const line = draft[id];
+        if (!line || line.length !== 2) return "Place both endpoints on the frame.";
+        for (const p of line) {
+          if (p[0] < 0 || p[0] > 1 || p[1] < 0 || p[1] > 1) return "Place both endpoints on the frame.";
+        }
+      }
+      if (id === "warn_line") {
+        const oy = meanY(draft.overflow_line);
+        const wy = meanY(draft.warn_line);
+        const ly = meanY(draft.low_line);
+        if (oy != null && wy != null && ly != null) {
+          const lo = Math.min(oy, ly);
+          const hi = Math.max(oy, ly);
+          if (!(wy > lo && wy < hi)) return "Move warn line between overflow and low.";
+        }
+      }
+      if (id === "low_line") {
+        const oy = meanY(draft.overflow_line);
+        const ly = meanY(draft.low_line);
+        if (oy != null && ly != null && Math.abs(oy - ly) < 0.02) {
+          return "Separate overflow and low lines.";
+        }
+      }
+      if (id === "measurement_strips") {
+        if (!draft.measurement_strips || !draft.measurement_strips.length) {
+          return "Add at least one measurement strip.";
+        }
+        for (const s of draft.measurement_strips) {
+          if (!s.roi || s.roi.length < 3) return "Add at least one measurement strip.";
+          if (!(s.bottom_pct <= s.top_pct && s.bottom_pct >= 0 && s.top_pct <= 100)) {
+            return "Use 0 ≤ bottom % ≤ top % ≤ 100.";
+          }
+        }
+      }
+      if (id === "confirm") {
+        if (!cameraId || !String(cameraId).trim()) return "Enter camera id.";
+        if (!imageSize.width || !imageSize.height) return "Load a reference frame first.";
+      }
+      return null;
+    }
+
+    function resizeCanvas() {
+      const wrap = canvas.parentElement;
+      const w = Math.max(320, (wrap && wrap.clientWidth) || 640);
+      const h = Math.round(w * (imageSize.height / imageSize.width));
+      canvas.width = w;
+      canvas.height = Math.max(180, h);
+      redraw();
+    }
+
+    function normFromEvent(ev) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+      const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+      const x = (clientX - rect.left) / rect.width;
+      const y = (clientY - rect.top) / rect.height;
+      return [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))];
+    }
+
+    function hitRadiiNorm() {
+      const rect = canvas.getBoundingClientRect();
+      const half = HANDLE_HIT_CSS / 2;
+      return {
+        rx: half / Math.max(1, rect.width),
+        ry: half / Math.max(1, rect.height),
+        canvasRx: (half * canvas.width) / Math.max(1, rect.width),
+        canvasRy: (half * canvas.height) / Math.max(1, rect.height),
+      };
+    }
+
+    function handleEquals(a, b) {
+      if (!a || !b) return false;
+      return (
+        a.kind === b.kind &&
+        a.key === b.key &&
+        a.stripIndex === b.stripIndex &&
+        a.pointIndex === b.pointIndex
+      );
+    }
+
+    function listEditableHandles() {
+      const id = STEPS[step].id;
+      const out = [];
+      if (id === "overflow_line" || id === "warn_line" || id === "low_line") {
+        const line = draft[id];
+        if (line) {
+          line.forEach((p, pointIndex) => {
+            out.push({ kind: "line", key: id, pointIndex, x: p[0], y: p[1] });
+          });
+        }
+      } else if (id === "measurement_strips") {
+        (draft.measurement_strips || []).forEach((s, stripIndex) => {
+          (s.roi || []).forEach((p, pointIndex) => {
+            out.push({ kind: "strip", stripIndex, pointIndex, x: p[0], y: p[1] });
+          });
+        });
+      } else if (id === "floor_roi" && draft.floor_roi) {
+        draft.floor_roi.forEach((p, pointIndex) => {
+          out.push({ kind: "floor", pointIndex, x: p[0], y: p[1] });
+        });
+      }
+      return out;
+    }
+
+    function hitTestHandle(norm) {
+      const { rx, ry } = hitRadiiNorm();
+      let best = null;
+      let bestDist = Infinity;
+      for (const h of listEditableHandles()) {
+        const dx = (h.x - norm[0]) / rx;
+        const dy = (h.y - norm[1]) / ry;
+        const d = dx * dx + dy * dy;
+        if (d <= 1 && d < bestDist) {
+          bestDist = d;
+          best = h;
+        }
+      }
+      return best;
+    }
+
+    function resolveHandlePoint(handle) {
+      if (!handle) return null;
+      if (handle.kind === "line") {
+        const line = draft[handle.key];
+        return line && line[handle.pointIndex] ? line[handle.pointIndex] : null;
+      }
+      if (handle.kind === "strip") {
+        const strip = (draft.measurement_strips || [])[handle.stripIndex];
+        return strip && strip.roi && strip.roi[handle.pointIndex]
+          ? strip.roi[handle.pointIndex]
+          : null;
+      }
+      if (handle.kind === "floor") {
+        return draft.floor_roi && draft.floor_roi[handle.pointIndex]
+          ? draft.floor_roi[handle.pointIndex]
+          : null;
+      }
+      return null;
+    }
+
+    function setHandlePoint(handle, xy) {
+      const pt = resolveHandlePoint(handle);
+      if (!pt) return;
+      pt[0] = Math.max(0, Math.min(1, xy[0]));
+      pt[1] = Math.max(0, Math.min(1, xy[1]));
+    }
+
+    function drawHandle(p, color, selected) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const { canvasRx, canvasRy } = hitRadiiNorm();
+      const cx = p[0] * w;
+      const cy = p[1] * h;
+      // Visual hit halo (~44 CSS px diameter) for touch; solid knob on top.
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, canvasRx, canvasRy, 0, 0, Math.PI * 2);
+      ctx.fillStyle = selected ? "rgba(255,255,255,0.35)" : "rgba(255,255,255,0.18)";
+      ctx.fill();
+      ctx.strokeStyle = selected ? "#fff" : color;
+      ctx.lineWidth = selected ? 2.5 : 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, selected ? 8 : 6, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      if (selected) {
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    function drawLine(line, color, label, handleMeta) {
+      if (!line || line.length < 2) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(line[0][0] * w, line[0][1] * h);
+      ctx.lineTo(line[1][0] * w, line[1][1] * h);
+      ctx.stroke();
+      line.forEach((p, pointIndex) => {
+        const sel = handleMeta
+          ? handleEquals(selectedHandle, { ...handleMeta, pointIndex })
+          : false;
+        drawHandle(p, color, sel);
+      });
+      if (label) {
+        ctx.fillStyle = "#fff";
+        ctx.font = "12px sans-serif";
+        ctx.fillText(label, line[0][0] * w + 8, line[0][1] * h - 8);
+      }
+    }
+
+    function drawPoly(poly, color, fill, handleMeta) {
+      if (!poly || poly.length < 2) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = fill || "transparent";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      poly.forEach((p, i) => {
+        const x = p[0] * w;
+        const y = p[1] * h;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      if (fill) ctx.fill();
+      ctx.stroke();
+      poly.forEach((p, pointIndex) => {
+        const sel = handleMeta
+          ? handleEquals(selectedHandle, { ...handleMeta, pointIndex })
+          : false;
+        drawHandle(p, color, sel);
+      });
+    }
+
+    function redraw() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (frameImg) ctx.drawImage(frameImg, 0, 0, w, h);
+      else {
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("Load or freeze a reference frame", 16, 28);
+      }
+      const sid = STEPS[step].id;
+      drawLine(
+        draft.overflow_line,
+        "#dc2626",
+        "overflow",
+        sid === "overflow_line" ? { kind: "line", key: "overflow_line" } : null
+      );
+      drawLine(
+        draft.warn_line,
+        "#d97706",
+        "warn",
+        sid === "warn_line" ? { kind: "line", key: "warn_line" } : null
+      );
+      drawLine(
+        draft.low_line,
+        "#0066cc",
+        "low",
+        sid === "low_line" ? { kind: "line", key: "low_line" } : null
+      );
+      (draft.measurement_strips || []).forEach((s, stripIndex) => {
+        drawPoly(
+          s.roi,
+          "#059669",
+          "rgba(5,150,105,0.2)",
+          sid === "measurement_strips" ? { kind: "strip", stripIndex } : null
+        );
+      });
+      if (draft.floor_roi) {
+        drawPoly(
+          draft.floor_roi,
+          "#7c3aed",
+          "rgba(124,58,237,0.15)",
+          sid === "floor_roi" ? { kind: "floor" } : null
+        );
+      }
+      if (placing.length) {
+        placing.forEach((p) => {
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.arc(p[0] * w, p[1] * h, 5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+
+    function renderStepChrome() {
+      const s = STEPS[step];
+      if (elStepNum) elStepNum.textContent = String(step + 1);
+      if (elStepName) elStepName.innerHTML = `<span class="vi">${s.vi}</span><span class="en">${s.en}</span>`;
+      if (elSideTitle) elSideTitle.innerHTML = `<span class="vi">${s.vi}</span><span class="en">${s.en}</span>`;
+      if (elHelper) elHelper.innerHTML = `<span class="vi">${s.helperVi}</span><span class="en">${s.helperEn}</span>`;
+      if (elNext) elNext.hidden = step >= 5;
+      if (elSave) elSave.hidden = step < 5;
+      if (elSkipFloor) elSkipFloor.hidden = s.id !== "floor_roi";
+      if (elAddStrip) elAddStrip.hidden = s.id !== "measurement_strips";
+      if (elBack) elBack.disabled = step === 0;
+      placing = [];
+      selectedHandle = null;
+      dragState = null;
+      canvas.classList.remove("is-dragging");
+      showError(null);
+      renderFields();
+      redraw();
+    }
+
+    function renderFields() {
+      if (!elFields) return;
+      elFields.innerHTML = "";
+      const s = STEPS[step];
+      if (s.id === "measurement_strips") {
+        (draft.measurement_strips || []).forEach((strip, idx) => {
+          const wrap = document.createElement("div");
+          wrap.className = "overflow-field";
+          wrap.innerHTML = `
+            <label for="overflow-strip-id-${idx}"><span class="vi">Mã dải</span><span class="en">Strip id</span></label>
+            <input id="overflow-strip-id-${idx}" name="overflow-strip-id-${idx}" type="text" value="${strip.id || ""}" placeholder="strip-1" autocomplete="off" spellcheck="false">
+            <label for="overflow-strip-top-${idx}"><span class="vi">Đỉnh %</span><span class="en">Top %</span></label>
+            <input id="overflow-strip-top-${idx}" name="overflow-strip-top-${idx}" type="number" min="0" max="100" value="${strip.top_pct}" placeholder="100" inputmode="decimal">
+            <label for="overflow-strip-bot-${idx}"><span class="vi">Đáy %</span><span class="en">Bottom %</span></label>
+            <input id="overflow-strip-bot-${idx}" name="overflow-strip-bot-${idx}" type="number" min="0" max="100" value="${strip.bottom_pct}" placeholder="0" inputmode="decimal">
+          `;
+          elFields.appendChild(wrap);
+          wrap.querySelector(`#overflow-strip-id-${idx}`).addEventListener("change", (e) => {
+            pushHistory();
+            strip.id = e.target.value;
+            persistDraft();
+          });
+          wrap.querySelector(`#overflow-strip-top-${idx}`).addEventListener("change", (e) => {
+            pushHistory();
+            strip.top_pct = Number(e.target.value);
+            persistDraft();
+            showError(validateStep(step));
+          });
+          wrap.querySelector(`#overflow-strip-bot-${idx}`).addEventListener("change", (e) => {
+            pushHistory();
+            strip.bottom_pct = Number(e.target.value);
+            persistDraft();
+            showError(validateStep(step));
+          });
+        });
+      }
+      if (s.id === "confirm") {
+        const refPath =
+          (draft.reference && draft.reference.image_path) ||
+          referencePath ||
+          `data/overflow/reference_${cameraId}.jpg`;
+        const wrap = document.createElement("div");
+        wrap.className = "overflow-field";
+        wrap.innerHTML = `
+          <label for="overflow-calib-camera-id"><span class="vi">Mã camera</span><span class="en">Camera id</span></label>
+          <input id="overflow-calib-camera-id" name="overflow-calib-camera-id" type="text" value="${cameraId}" required autocomplete="off" spellcheck="false">
+          <label for="overflow-calib-img-w"><span class="vi">Chiều rộng ảnh</span><span class="en">Image width</span></label>
+          <input id="overflow-calib-img-w" name="overflow-calib-img-w" type="number" value="${imageSize.width}" readonly>
+          <label for="overflow-calib-img-h"><span class="vi">Chiều cao ảnh</span><span class="en">Image height</span></label>
+          <input id="overflow-calib-img-h" name="overflow-calib-img-h" type="number" value="${imageSize.height}" readonly>
+          <label for="overflow-calib-ref-path"><span class="vi">Đường dẫn ảnh tham chiếu</span><span class="en">Reference image path</span></label>
+          <input id="overflow-calib-ref-path" name="overflow-calib-ref-path" type="text" value="${refPath}" placeholder="data/overflow/reference_….jpg" autocomplete="off" spellcheck="false">
+          <p class="overflow-calib-ref-note" id="overflow-calib-ref-note">
+            ${
+              referenceCaptured
+                ? "Frame preview loaded locally. Path is still a server-side string — ensure the file exists on disk or upload later."
+                : "Path-only fallback: freeze live (same-origin /stream/mjpeg) or upload a still. CORS/tainted canvas keeps path fallback."
+            }
+          </p>
+        `;
+        elFields.appendChild(wrap);
+        wrap.querySelector("#overflow-calib-camera-id").addEventListener("change", (e) => {
+          cameraId = e.target.value.trim();
+          draft.camera_id = cameraId;
+          persistDraft();
+        });
+        wrap.querySelector("#overflow-calib-ref-path").addEventListener("change", (e) => {
+          const path = e.target.value.trim();
+          draft.reference = draft.reference || {};
+          draft.reference.image_path = path;
+          referencePath = path;
+          persistDraft();
+        });
+      }
+    }
+
+    function commitPlacement() {
+      const id = STEPS[step].id;
+      pushHistory();
+      if (id === "overflow_line" || id === "warn_line" || id === "low_line") {
+        if (placing.length >= 2) {
+          draft[id] = [placing[0], placing[1]];
+          placing = [];
+          persistDraft();
+          redraw();
+        }
+      } else if (id === "measurement_strips") {
+        if (placing.length >= 3) {
+          if (!draft.measurement_strips) draft.measurement_strips = [];
+          draft.measurement_strips.push({
+            id: `strip-${draft.measurement_strips.length + 1}`,
+            roi: placing.slice(),
+            top_pct: 100,
+            bottom_pct: 0,
+          });
+          placing = [];
+          persistDraft();
+          renderFields();
+          redraw();
+        }
+      } else if (id === "floor_roi") {
+        if (placing.length >= 3) {
+          draft.floor_roi = placing.slice();
+          placing = [];
+          persistDraft();
+          redraw();
+        }
+      }
+    }
+
+    function placePointAt(p) {
+      const id = STEPS[step].id;
+      if (id === "overflow_line" || id === "warn_line" || id === "low_line") {
+        placing.push(p);
+        if (placing.length >= 2) commitPlacement();
+        else redraw();
+      } else if (id === "measurement_strips" || id === "floor_roi") {
+        placing.push(p);
+        redraw();
+      }
+    }
+
+    function onPointerDown(ev) {
+      if (STEPS[step].id === "confirm") return;
+      if (ev.button != null && ev.button !== 0) return;
+      ev.preventDefault();
+      try {
+        canvas.setPointerCapture(ev.pointerId);
+      } catch (_) {}
+      const p = normFromEvent(ev);
+      const hit = hitTestHandle(p);
+      if (hit) {
+        selectedHandle = {
+          kind: hit.kind,
+          key: hit.key,
+          stripIndex: hit.stripIndex,
+          pointIndex: hit.pointIndex,
+        };
+        dragState = { handle: selectedHandle, moved: false, pushed: false };
+        canvas.classList.add("is-dragging");
+        canvas.focus({ preventScroll: true });
+        redraw();
+        return;
+      }
+      selectedHandle = null;
+      placePointAt(p);
+    }
+
+    function onPointerMove(ev) {
+      if (!dragState) return;
+      ev.preventDefault();
+      const p = normFromEvent(ev);
+      if (!dragState.pushed) {
+        pushHistory();
+        dragState.pushed = true;
+      }
+      dragState.moved = true;
+      setHandlePoint(dragState.handle, p);
+      redraw();
+    }
+
+    function onPointerUp(ev) {
+      if (!dragState) return;
+      ev.preventDefault();
+      try {
+        canvas.releasePointerCapture(ev.pointerId);
+      } catch (_) {}
+      if (dragState.moved) {
+        persistDraft();
+        showError(validateStep(step));
+      }
+      dragState = null;
+      canvas.classList.remove("is-dragging");
+      redraw();
+    }
+
+    function loadImageFromUrl(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          frameImg = img;
+          imageSize = { width: img.naturalWidth || 1280, height: img.naturalHeight || 720 };
+          draft.image_size = { ...imageSize };
+          resizeCanvas();
+          resolve();
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
+    }
+
+    async function freezeLive() {
+      // Prefer same-origin MJPEG <img id="live-video-stream"> (/stream/mjpeg via API_BASE).
+      // drawImage + toDataURL fails when the canvas is tainted (cross-origin without CORS).
+      const live = document.getElementById("live-video-stream");
+      if (!live || !live.src) {
+        showError("No live stream to freeze. Upload a still frame instead (path fallback).");
+        return;
+      }
+      if (!live.naturalWidth || !live.naturalHeight) {
+        showError("Live stream has no decoded frame yet. Wait or upload a still (path fallback).");
+        return;
+      }
+      try {
+        const tmp = document.createElement("canvas");
+        tmp.width = live.naturalWidth;
+        tmp.height = live.naturalHeight;
+        const tctx = tmp.getContext("2d");
+        tctx.drawImage(live, 0, 0);
+        const dataUrl = tmp.toDataURL("image/jpeg", 0.92);
+        referencePath = `data/overflow/reference_${cameraId}.jpg`;
+        draft.reference = draft.reference || {};
+        draft.reference.image_path = referencePath;
+        referenceCaptured = true;
+        await loadImageFromUrl(dataUrl);
+        persistDraft();
+        showError(null);
+        if (STEPS[step].id === "confirm") renderFields();
+      } catch (_) {
+        // Not claiming fixed: keep editable path fallback + still upload.
+        showError(
+          "Could not freeze live frame (tainted canvas / CORS). Upload a still; reference stays path-only until the file exists on the server."
+        );
+      }
+    }
+
+    async function saveCalibration() {
+      const err = validateStep(5) || validateStep(0) || validateStep(1) || validateStep(2) || validateStep(3);
+      if (err) {
+        showError(err);
+        return;
+      }
+      if (!draft.reference || !draft.reference.image_path) {
+        draft.reference = {
+          image_path: referencePath || `data/overflow/reference_${cameraId}.jpg`,
+          orb_descriptors_path: null,
+        };
+      }
+      const body = {
+        schema_version: "1.0",
+        camera_id: cameraId,
+        image_size: { ...imageSize },
+        overflow_line: draft.overflow_line,
+        warn_line: draft.warn_line,
+        low_line: draft.low_line,
+        measurement_strips: draft.measurement_strips,
+        floor_roi: draft.floor_roi,
+        reference: draft.reference,
+      };
+
+      const doPost = async () => {
+        try {
+          const res = await apiFetch(`${apiBase}/calibration`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const msg = (data.detail && data.detail.message) || data.message || "Save failed";
+            showError(String(msg));
+            return;
+          }
+          clearDraft();
+          onSaved(data);
+          teardown();
+          onExit();
+        } catch (e) {
+          showError(String(e.message || e));
+        }
+      };
+
+      if (existingCalib) {
+        if (elDlg) {
+          elDlg.hidden = false;
+          const bodyEl = document.getElementById("overflow-calib-confirm-body");
+          if (bodyEl) bodyEl.textContent = `Replace calibration for '${cameraId}'?`;
+          const cancel = document.getElementById("btn-overflow-calib-cancel-replace");
+          const ok = document.getElementById("btn-overflow-calib-do-replace");
+          const closeDlg = () => {
+            elDlg.hidden = true;
+          };
+          if (cancel) {
+            cancel.onclick = () => {
+              closeDlg();
+            };
+          }
+          if (ok) {
+            ok.onclick = async () => {
+              closeDlg();
+              await doPost();
+            };
+            ok.focus();
+          }
+        } else {
+          await doPost();
+        }
+      } else {
+        await doPost();
+      }
+    }
+
+    const ac = new AbortController();
+    const sig = { signal: ac.signal };
+
+    function teardown() {
+      ac.abort();
+    }
+
+    function onKey(ev) {
+      const tag = (ev.target && ev.target.tagName) || "";
+      const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      const mod = ev.ctrlKey || ev.metaKey;
+      if (mod && ev.key.toLowerCase() === "z") {
+        ev.preventDefault();
+        if (ev.shiftKey) {
+          if (!future.length) return;
+          history.push(JSON.stringify(draft));
+          draft = JSON.parse(future.pop());
+        } else {
+          if (!history.length) return;
+          future.push(JSON.stringify(draft));
+          draft = JSON.parse(history.pop());
+        }
+        selectedHandle = null;
+        persistDraft();
+        renderFields();
+        redraw();
+        return;
+      }
+      if (
+        !typing &&
+        selectedHandle &&
+        (ev.key === "ArrowLeft" ||
+          ev.key === "ArrowRight" ||
+          ev.key === "ArrowUp" ||
+          ev.key === "ArrowDown")
+      ) {
+        ev.preventDefault();
+        const delta = ev.shiftKey ? NUDGE_COARSE : NUDGE_FINE;
+        const pt = resolveHandlePoint(selectedHandle);
+        if (!pt) return;
+        pushHistory();
+        if (ev.key === "ArrowLeft") pt[0] = Math.max(0, pt[0] - delta);
+        if (ev.key === "ArrowRight") pt[0] = Math.min(1, pt[0] + delta);
+        if (ev.key === "ArrowUp") pt[1] = Math.max(0, pt[1] - delta);
+        if (ev.key === "ArrowDown") pt[1] = Math.min(1, pt[1] + delta);
+        persistDraft();
+        showError(validateStep(step));
+        redraw();
+        return;
+      }
+      if (ev.key === "Enter") {
+        if (STEPS[step].id === "measurement_strips" || STEPS[step].id === "floor_roi") {
+          if (placing.length >= 3) commitPlacement();
+        } else if (placing.length >= 2) commitPlacement();
+      }
+      if (ev.key === "Escape") {
+        placing = [];
+        selectedHandle = null;
+        dragState = null;
+        canvas.classList.remove("is-dragging");
+        if (elDlg && !elDlg.hidden) {
+          elDlg.hidden = true;
+          return;
+        }
+        redraw();
+      }
+      if (
+        !typing &&
+        (ev.key === "Delete" || ev.key === "Backspace") &&
+        STEPS[step].id === "measurement_strips"
+      ) {
+        if (draft.measurement_strips && draft.measurement_strips.length) {
+          pushHistory();
+          draft.measurement_strips.pop();
+          selectedHandle = null;
+          persistDraft();
+          renderFields();
+          redraw();
+        }
+      }
+    }
+
+    if (window.__overflowCalibTeardown) {
+      try { window.__overflowCalibTeardown(); } catch (_) {}
+    }
+    window.__overflowCalibTeardown = teardown;
+
+    document.getElementById("btn-overflow-calib-exit")?.addEventListener("click", () => {
+      teardown();
+      onExit();
+    }, sig);
+    document.getElementById("btn-overflow-discard-draft")?.addEventListener("click", () => {
+      clearDraft();
+      draft = defaultDraft();
+      renderStepChrome();
+    }, sig);
+    elNext?.addEventListener("click", () => {
+      const err = validateStep(step);
+      if (err) {
+        showError(err);
+        return;
+      }
+      if (step < 5) {
+        step += 1;
+        renderStepChrome();
+        persistDraft();
+      }
+    }, sig);
+    elBack?.addEventListener("click", () => {
+      if (step > 0) {
+        step -= 1;
+        renderStepChrome();
+      }
+    }, sig);
+    elSave?.addEventListener("click", () => {
+      saveCalibration();
+    }, sig);
+    elSkipFloor?.addEventListener("click", () => {
+      pushHistory();
+      draft.floor_roi = null;
+      persistDraft();
+      step = 5;
+      renderStepChrome();
+    }, sig);
+    elAddStrip?.addEventListener("click", () => {
+      placing = [];
+      showError("Tap ≥3 points on the canvas, then press Enter to close the strip.");
+    }, sig);
+    document.getElementById("btn-overflow-undo")?.addEventListener("click", () => {
+      onKey({ key: "z", ctrlKey: true, shiftKey: false, preventDefault() {} });
+    }, sig);
+    document.getElementById("btn-overflow-redo")?.addEventListener("click", () => {
+      onKey({ key: "z", ctrlKey: true, shiftKey: true, preventDefault() {} });
+    }, sig);
+    document.getElementById("btn-overflow-freeze-live")?.addEventListener("click", () => {
+      freezeLive();
+    }, sig);
+    document.getElementById("overflow-calib-frame-input")?.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      loadImageFromUrl(url).then(() => {
+        draft.reference = draft.reference || {};
+        draft.reference.image_path = `data/overflow/reference_${cameraId}.jpg`;
+        referencePath = draft.reference.image_path;
+        referenceCaptured = true;
+        persistDraft();
+        if (STEPS[step].id === "confirm") renderFields();
+      });
+    }, sig);
+
+    canvas.addEventListener("pointerdown", onPointerDown, sig);
+    canvas.addEventListener("pointermove", onPointerMove, sig);
+    canvas.addEventListener("pointerup", onPointerUp, sig);
+    canvas.addEventListener("pointercancel", onPointerUp, sig);
+    window.addEventListener("keydown", onKey, sig);
+    window.addEventListener("resize", resizeCanvas, sig);
+
+    // Seed from server + draft
+    (async () => {
+      restoreDraft();
+      try {
+        const res = await apiFetch(`${apiBase}/calibration?camera_id=${encodeURIComponent(cameraId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.calibration) {
+            existingCalib = true;
+            if (!sessionStorage.getItem(draftKey)) {
+              draft = { ...defaultDraft(), ...data.calibration };
+              if (data.calibration.image_size) imageSize = data.calibration.image_size;
+            }
+          }
+        }
+      } catch (_) {}
+      renderStepChrome();
+      resizeCanvas();
+    })();
+  }
+
   function initDashboard() {
     if (isDashboardInitialized) return;
     isDashboardInitialized = true;
@@ -3431,6 +4701,7 @@
     pollHealth();
     fetchAutostartStatus();
     bindFoamMonitor();
+    bindOverflowPanel(); // T-5xx overflow- hook
     fetchCameraVideos();
 
     // Polling intervals

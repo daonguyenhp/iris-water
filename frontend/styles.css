@@ -2174,3 +2174,583 @@ code {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================================
+   OVERFLOW / WATER LEVEL PANEL (T-5xx) — overflow- prefix only
+   Appended; do not rewrite foam/debris rules above.
+   ============================================================================ */
+
+.overflow-panel {
+  margin-top: 16px;
+  padding: 16px 18px 18px;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.overflow-panel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.overflow-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.overflow-glance-col,
+.overflow-support-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.overflow-status-card {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  min-height: 120px;
+}
+
+.overflow-empty-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.overflow-empty-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.overflow-empty-support {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  max-width: 42ch;
+}
+
+.overflow-cta-start {
+  margin-top: 4px;
+  min-height: 44px;
+}
+
+.overflow-live-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overflow-metric-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.overflow-metric-label {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.overflow-metric-value {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.overflow-status-explain {
+  margin-top: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  border-left: 3px solid var(--border-strong);
+  padding-left: 10px;
+}
+
+/* Chip ink darkened for AA on tinted fills (token hues alone fail on *-bg). */
+#overflow-state-chip[data-overflow-status="normal"] {
+  background: var(--state-ok-bg);
+  color: #047857;
+  border: 1px solid var(--state-ok-border);
+}
+#overflow-state-chip[data-overflow-status="warn"] {
+  background: var(--state-warn-bg);
+  color: #92400e;
+  border: 1px solid var(--state-warn-border);
+}
+#overflow-state-chip[data-overflow-status="alarm_overflow"],
+#overflow-state-chip[data-overflow-status="alarm_low"] {
+  background: var(--state-danger-bg);
+  color: #b91c1c;
+  border: 1px solid var(--state-danger-border);
+}
+#overflow-state-chip[data-overflow-status="unknown"],
+#overflow-state-chip[data-overflow-status="calibration_lost"] {
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+}
+
+.overflow-gauge {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.overflow-ruler-track {
+  position: relative;
+  width: 100%;
+  min-height: 140px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  overflow: hidden; /* clip fill only; labels sit inside track */
+}
+
+.overflow-ruler-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--brand);
+  transition: height 0.25s ease;
+}
+
+.overflow-ruler-fill.is-warn { background: var(--state-warn); }
+.overflow-ruler-fill.is-alarm { background: var(--state-danger); }
+.overflow-ruler-fill.is-fault { background: var(--text-muted); }
+
+.overflow-ruler-mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--text-primary);
+  pointer-events: none;
+}
+
+.overflow-mark-overflow { background: var(--state-danger); }
+.overflow-mark-warn { background: var(--state-warn); }
+.overflow-mark-low { background: var(--brand); }
+
+.overflow-mark-label {
+  position: absolute;
+  left: auto;
+  right: 2px;
+  margin-left: 0;
+  top: -8px;
+  font-size: 0.7rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  max-width: calc(100% - 4px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.overflow-trend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  justify-content: center;
+}
+
+.overflow-trend-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.overflow-spark {
+  width: 100%;
+  max-width: 160px;
+  height: 28px;
+  display: block;
+}
+
+.overflow-block-head {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.overflow-calib-panel,
+.overflow-events,
+.overflow-settings {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.overflow-calib-health {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.overflow-calib-actions,
+.overflow-settings-actions,
+.overflow-still-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.overflow-events-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 160px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+}
+
+.overflow-event-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+.overflow-event-item strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.overflow-empty-events {
+  margin: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.overflow-empty-events-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.overflow-empty-events-support {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0;
+  max-width: 42ch;
+}
+
+.overflow-thresholds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.overflow-still-check {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.overflow-still-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.overflow-still-input {
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 140px;
+}
+
+.overflow-still-feedback {
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.overflow-still-feedback.is-error { color: var(--state-danger); }
+.overflow-still-feedback.is-ok { color: var(--state-ok); }
+
+/* Calibration wizard page surface */
+.overflow-calib-route {
+  position: relative;
+  padding: 12px 16px 24px;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.overflow-calib-route:not([hidden]) {
+  display: block;
+}
+
+.overflow-calib-shell {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-width: 0;
+}
+
+.overflow-calib-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.overflow-calib-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+}
+
+.overflow-calib-step-name {
+  color: var(--text-secondary);
+  margin-left: 4px;
+}
+
+.overflow-calib-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.overflow-calib-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(240px, 0.7fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.overflow-calib-canvas-wrap {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overflow-calib-canvas {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #0f172a;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.overflow-calib-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.overflow-calib-canvas:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.overflow-calib-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.overflow-calib-toolbar button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+}
+
+.overflow-calib-frame-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  min-width: 0;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.overflow-calib-side {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  background: var(--bg-subtle);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overflow-calib-side h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.overflow-calib-helper {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.overflow-calib-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.overflow-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.overflow-field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.overflow-field input {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  width: 100%;
+  max-width: 100%;
+}
+
+.overflow-field input:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.overflow-calib-ref-note {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.overflow-calib-error {
+  font-size: 0.85rem;
+  color: var(--state-danger);
+}
+
+.overflow-calib-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.overflow-calib-footer button {
+  min-height: 44px;
+}
+
+.overflow-btn-destructive {
+  background: var(--state-danger) !important;
+  border-color: var(--state-danger) !important;
+  color: #ffffff !important;
+}
+
+.overflow-calib-confirm-dlg {
+  position: absolute;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 20;
+}
+
+.overflow-calib-confirm-dlg[hidden] {
+  display: none !important;
+}
+
+.overflow-calib-confirm-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: var(--shadow-popover);
+}
+
+.overflow-calib-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .overflow-panel-grid,
+  .overflow-calib-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 375px) {
+  .overflow-panel {
+    padding: 12px;
+  }
+  .overflow-gauge {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+}
+
+.app-tab-view.overflow-calib-route.active {
+  display: block;
+}
+.app-tab-view.overflow-calib-route[hidden] {
+  display: none !important;
+}
