@@ -5,7 +5,7 @@
 ## [T-709] Commit Manager — 2026-12-04 16:20 UTC+7
 - Trạng thái: DONE
 - Làm gì: Commit overflow worktree `feat/overflow-detector` only (no push/force/amend; primary debris untouched).
-- Commits: `c9297b7` core+tests (41 files); `ea6f9a3` API/UI/lazy hooks (8 files); docs+scripts in following commit.
+- Commits: `c9297b7` core+tests (41 files); `ea6f9a3` API/UI/lazy hooks (8 files); docs+scripts `0a7cf23`.
 - Excluded: `datasets/overflow/raw/**` (large), `datasets/overflow/synthetic/**`, `data/overflow/**` runtime, `scripts/_t105v_*` / `_t108_*`, secrets/.env, weights.
 - Kết quả: staged allowlist only; gitignore keeps raw/weights out and un-ignores `docs/overflow/logs/*`.
 - Việc kế tiếp: Lộc review hashes; push only khi được yêu cầu.

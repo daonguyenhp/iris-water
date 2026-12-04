@@ -5,7 +5,7 @@
 - Phase: **post-T-709 commits** — wave **T-704b / T-705 / T-707**; T-108 PROXY DONE
 - Cập nhật: 2026-12-04 16:20 UTC+7
 - Branch: `feat/overflow-detector` — primary `feat/debris-detector` untouched
-- Ask: **commits done (T-709)** — no push; review `c9297b7` / `ea6f9a3` (+ docs commit)
+- Ask: **commits done (T-709)** — no push; review `c9297b7` / `ea6f9a3` (+0a7cf23 docs)
 - Note (T-709): **DONE** — overflow allowlist committed on worktree only; excluded raw/synthetic/runtime/`_t*` helpers/secrets/weights.
 - Note: Tests → primary `Project-monitoring-model\.venv` + cwd worktree; vision/utils/api `__init__` lazy (`D-VENV`, `D-VISION-INIT`, `D-LAZY-PKG`).
 - Note (T-704c): **DONE (PARTIAL → closer)** — self-ref ORB + stable VP2 `[0,108)`; **600** fr / **0.125 h**; FA **0.0 /h**; normal=**99.5%**; unk+calib=**0.005**; `T-704c.log`. A3 not plant.
