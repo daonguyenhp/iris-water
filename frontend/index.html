@@ -42,6 +42,10 @@
             <span class="vi">Bể Sinh học</span>
             <span class="en">Biological</span>
           </button>
+          <button type="button" class="nav-tab-btn" data-app-tab="still">
+            <span class="vi">Xử lý ảnh tĩnh</span>
+            <span class="en">Still Image</span>
+          </button>
           <button type="button" class="nav-tab-btn" data-app-tab="lab">
             <span class="vi">Kiểm tra ảnh &amp; video</span>
             <span class="en">File Analyzer</span>
@@ -266,9 +270,14 @@
               <div class="viewport-stage mode-live" id="viewport-stage">
                 <div class="video-container" id="video-container">
                   <img id="live-video-stream" alt="Basin stream">
+                  <canvas id="roi-draw-canvas" class="roi-draw-canvas"></canvas>
                   <div class="hud-corner-tl">
                     <span class="hud-chip" id="overlay-basin-chip">Bể sinh học Hiếu khí</span>
-                    <span class="hud-chip hud-chip-muted" id="roi-assumption-tag">Khung bể chữ nhật</span>
+                    <span class="hud-chip hud-chip-muted" id="roi-assumption-tag">Toàn khung · Kéo chuột chọn ROI</span>
+                    <button type="button" class="btn-clear-roi" id="btn-clear-roi" style="display:none;">
+                      <span class="vi">Xóa vùng ROI</span>
+                      <span class="en">Clear ROI</span>
+                    </button>
                   </div>
                   <div class="video-overlay-ts" id="video-overlay-ts"></div>
                   <div class="video-overlay-camtag" id="video-overlay-camtag">CAM-01</div>
@@ -791,6 +800,103 @@
       </div>
 
       <!-- ====================================================================
+           TAB: XỬ LÝ ẢNH TĨNH (Dedicated Still Image Segmentation)
+           ==================================================================== -->
+      <div class="app-tab-view" id="tab-view-still" data-tab-panel="still">
+        <div class="focused-stage-container">
+          <section class="soft-card lab-studio-card">
+            <div class="pane-toolbar">
+              <span class="pane-section-title">
+                <span class="vi">Xử lý &amp; Phân đoạn Ảnh Tĩnh (Mặt bể &amp; Bọt nổi)</span>
+                <span class="en">Still Image Segmentation (Basin &amp; Foam)</span>
+              </span>
+              <span class="source-tag">CPU · YOLO ONNX</span>
+            </div>
+
+            <div class="fancy-dropzone-area">
+              <div class="dropzone-info">
+                <h3>
+                  <span class="vi">Tải lên ảnh tĩnh mặt bể để phân tích chi tiết</span>
+                  <span class="en">Upload a Static Basin Image for Detailed Analysis</span>
+                </h3>
+                <p>
+                  <span class="vi">Hệ thống phân đoạn vùng bọt nổi theo mức cảnh báo, đánh giá màu nước, độ trong và hiển thị đối chiếu ảnh gốc – ảnh kết quả.</span>
+                  <span class="en">Segments foam regions by alert level, estimates water color &amp; clarity, and displays a side-by-side original vs. result comparison.</span>
+                </p>
+              </div>
+              <div class="dropzone-action-row">
+                <label class="file-picker-pill" for="still-file-input">
+                  <input type="file" id="still-file-input" accept="image/*" class="cam-input">
+                </label>
+                <label class="fancy-check-row" style="margin:0;">
+                  <input type="checkbox" id="still-log-event">
+                  <span class="vi">Ghi nhật ký nếu vượt ngưỡng</span>
+                  <span class="en">Log event if over threshold</span>
+                </label>
+                <button type="button" class="btn-gradient-primary" id="btn-still-run">
+                  <span class="vi">Phân tích ảnh tĩnh</span>
+                  <span class="en">Analyze Image</span>
+                </button>
+              </div>
+              <div id="still-feedback" class="settings-feedback" style="display:none;"></div>
+            </div>
+
+            <div class="still-compare-grid">
+              <div class="still-img-box">
+                <div class="still-img-header">
+                  <span class="vi">Ảnh gốc</span>
+                  <span class="en">Original Image</span>
+                </div>
+                <div class="still-img-frame">
+                  <img id="still-orig-img" alt="Original still image" style="display:none;">
+                  <span id="still-orig-placeholder" class="still-placeholder">
+                    <span class="vi">Chưa chọn ảnh</span>
+                    <span class="en">No image selected</span>
+                  </span>
+                </div>
+              </div>
+              <div class="still-img-box">
+                <div class="still-img-header">
+                  <span class="vi">Kết quả phân đoạn (Bọt nổi)</span>
+                  <span class="en">Segmentation Result (Foam)</span>
+                </div>
+                <div class="still-img-frame">
+                  <img id="still-result-img" alt="Segmentation result" style="display:none;">
+                  <span id="still-result-placeholder" class="still-placeholder">
+                    <span class="vi">Bấm "Phân tích ảnh tĩnh" để xem kết quả</span>
+                    <span class="en">Click "Analyze Image" to view result</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="still-metrics-grid">
+              <div class="spec-audit-cell">
+                <span class="audit-code"><span class="vi">Tỷ lệ bọt / vùng bể</span><span class="en">Foam / Basin Ratio</span></span>
+                <strong id="still-val-coverage">—</strong>
+                <p id="still-val-level">Đang chờ…</p>
+              </div>
+              <div class="spec-audit-cell">
+                <span class="audit-code"><span class="vi">Pixel bọt / vùng &amp; Thời gian</span><span class="en">Foam / Area Pixels &amp; Latency</span></span>
+                <strong id="still-val-pixels">—</strong>
+                <p id="still-val-latency">—</p>
+              </div>
+              <div class="spec-audit-cell">
+                <span class="audit-code"><span class="vi">Màu nước &amp; Độ trong</span><span class="en">Water Color &amp; Clarity</span></span>
+                <strong id="still-val-water">—</strong>
+                <p id="still-val-clarity">—</p>
+              </div>
+              <div class="spec-audit-cell">
+                <span class="audit-code"><span class="vi">Trạng thái sục khí &amp; Kịch bản</span><span class="en">Aeration &amp; Scenario</span></span>
+                <strong id="still-val-sludge">—</strong>
+                <p id="still-val-scenario">—</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ====================================================================
            TAB 4: KIỂM TRA ẢNH & VIDEO MẶT BỂ
            ==================================================================== -->
       <div class="app-tab-view" id="tab-view-lab" data-tab-panel="lab">
@@ -1132,6 +1238,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261204_camera_onnx"></script>
+  <script src="app.js?v=20261204_merged"></script>
 </body>
 </html>

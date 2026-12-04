@@ -304,6 +304,7 @@ def estimate_foam_coverage(
     cfg: Optional[Dict[str, Any]] = None,
     *,
     draw_overlay: bool = True,
+    roi_box_override: Optional[Sequence[int]] = None,
 ) -> FoamCoverageResult:
     """Estimate foam coverage percentage inside configured ROI."""
     t0 = time.perf_counter()
@@ -326,7 +327,7 @@ def estimate_foam_coverage(
             if frame is None or not hasattr(frame, "shape"):
                 raise ValueError("image ndarray is empty")
 
-        roi_cfg = foam_cfg.get("roi", {}).get("box")
+        roi_cfg = roi_box_override if roi_box_override is not None else foam_cfg.get("roi", {}).get("box")
         roi, roi_box = _resolve_roi(frame, roi_cfg)
         fh, fw = frame.shape[:2]
         roi_is_full_frame = roi_box == (0, 0, fw, fh)
@@ -361,7 +362,7 @@ def estimate_foam_coverage(
             foam_level=level,
             cfg=foam_cfg,
         )
-        debris_items = (surface_analysis.get("debris") or {}).get("items") or []
+        debris_items: list[Dict[str, Any]] = []
         latency_ms = (time.perf_counter() - t0) * 1000.0
         overlay = (
             _draw_overlay(

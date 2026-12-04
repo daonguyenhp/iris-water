@@ -448,6 +448,7 @@ def system_status() -> Dict[str, Any]:
         "camera": cam_info,
         "vision_frame_ready": has_frame,
         "foam": foam_snap,
+        "water_roi": _current_water_roi(),
         "modules": {
             "foam_coverage": {"status": "live", "label": "Độ phủ bọt & kết cấu bùn"},
             "water_color": {"status": "live", "label": "Sắc tố màu & độ trong / phản xạ nước"},
@@ -501,6 +502,8 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
         req.rtsp_username = req.rtsp_password = None  # now inside the URL; never echoed back separately
     elif req.source_type == "video":
         if not req.video_path or not req.video_path.strip():
+            req.video_path = str(load_camera_config().get("video", {}).get("path") or "").strip()
+        if not req.video_path or not req.video_path.strip():
             raise HTTPException(
                 status_code=400,
                 detail="Chọn tệp video trong data/videos/ (hoặc nhập đường dẫn MP4).",
@@ -549,7 +552,7 @@ def switch_camera(req: CameraSwitchRequest) -> Dict[str, Any]:
                 new_stream = RTSPStream.from_config(req.rtsp_url)
                 friendly_name = f"IP Camera ({mask_url(req.rtsp_url)})"
             elif req.source_type == "video":
-                new_stream = VideoFileStream(video_path=req.video_path, loop=True)
+                new_stream = VideoFileStream(video_path=req.video_path, loop=True, simulate_realtime=True)
                 friendly_name = f"Video ({Path(req.video_path).name})"
             else:
                 raise HTTPException(status_code=400, detail=f"Loại nguồn không hỗ trợ: {req.source_type}")
@@ -877,6 +880,32 @@ def list_events(limit: int = 50) -> List[Dict[str, Any]]:
     return [_with_clip_status(e) for e in event_logger.get_recent_events(limit=limit)]
 
 
+def _current_water_roi() -> Optional[List[float]]:
+    from src.vision.foam_monitor import foam_monitor
+
+    roi = foam_monitor.get_roi_norm()
+    return list(roi) if roi is not None else None
+
+
+@app.get("/api/vision/roi")
+def get_vision_roi() -> Dict[str, Any]:
+    """Return current normalized water ROI [nx1, ny1, nx2, ny2] or null."""
+    return {"ok": True, "roi": _current_water_roi()}
+
+
+class VisionRoiRequest(BaseModel):
+    roi: Optional[List[float]] = None
+
+
+@app.post("/api/vision/roi")
+def set_vision_roi(req: VisionRoiRequest) -> Dict[str, Any]:
+    """Set or clear the optional user-drawn water ROI rectangle for live foam analysis."""
+    from src.vision.foam_monitor import foam_monitor
+
+    saved = foam_monitor.set_roi_norm(req.roi)
+    return {"ok": True, "roi": list(saved) if saved is not None else None}
+
+
 @app.post("/api/vision/foam/image")
 async def analyze_foam_image(
     file: UploadFile = File(...),
@@ -954,8 +983,8 @@ async def analyze_foam_image(
 @app.post("/api/vision/foam/video")
 async def analyze_foam_video(
     file: UploadFile = File(...),
-    every_n_frames: int = Form(15),
-    max_frames: int = Form(40),
+    every_n_frames: int = Form(0),
+    max_frames: int = Form(0),
     log_event: bool = Form(False),
 ) -> Dict[str, Any]:
     """Upload a short MP4/WebM clip and run foam coverage on sampled frames."""
@@ -963,8 +992,8 @@ async def analyze_foam_video(
     if suffix not in {".mp4", ".avi", ".mov", ".mkv", ".webm"}:
         raise HTTPException(status_code=400, detail="Chỉ hỗ trợ video: mp4, avi, mov, mkv, webm")
 
-    every_n_frames = max(1, min(int(every_n_frames), 120))
-    max_frames = max(1, min(int(max_frames), 120))
+    every_n_opt = max(1, min(int(every_n_frames), 120)) if int(every_n_frames) > 0 else None
+    max_frames_opt = max(1, min(int(max_frames), 120)) if int(max_frames) > 0 else None
 
     tmp_dir = Path(tempfile.mkdtemp(prefix="iris_foam_"))
     tmp_path = tmp_dir / f"upload_{uuid.uuid4().hex}{suffix}"
@@ -976,8 +1005,8 @@ async def analyze_foam_video(
 
         result = process_foam_video(
             tmp_path,
-            every_n_frames=every_n_frames,
-            max_frames=max_frames,
+            every_n_frames=every_n_opt,
+            max_frames=max_frames_opt,
             save_overlays=True,
         )
 

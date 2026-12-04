@@ -4,12 +4,30 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 
 from src.utils.config import get_project_root, load_config
 from src.vision.foam_coverage import estimate_foam_coverage, imwrite_unicode
+
+
+def resolve_roi_box_from_norm(
+    roi_norm: Optional[Tuple[float, float, float, float]],
+    frame_w: int,
+    frame_h: int,
+) -> Optional[Tuple[int, int, int, int]]:
+    """Convert normalized (nx1, ny1, nx2, ny2) in [0, 1] to clamped pixel (x1, y1, x2, y2)."""
+    if roi_norm is None:
+        return None
+    nx1, ny1, nx2, ny2 = roi_norm
+    x1 = max(0, min(frame_w - 2, int(round(nx1 * frame_w))))
+    y1 = max(0, min(frame_h - 2, int(round(ny1 * frame_h))))
+    x2 = max(x1 + 2, min(frame_w, int(round(nx2 * frame_w))))
+    y2 = max(y1 + 2, min(frame_h, int(round(ny2 * frame_h))))
+    if x2 <= x1 + 4 or y2 <= y1 + 4:
+        return None
+    return (x1, y1, x2, y2)
 
 
 class FoamMonitor:
@@ -26,6 +44,7 @@ class FoamMonitor:
         self._last_event_ts = 0.0
         self._source_generation = 0
         self._last_sample_at: Optional[float] = None
+        self._roi_norm: Optional[Tuple[float, float, float, float]] = None
         self._get_frame: Optional[Callable[[], Optional[np.ndarray]]] = None
         # Callback every sample: (payload, frame_bgr, create_event: bool)
         self._persist_cb: Optional[
@@ -81,6 +100,27 @@ class FoamMonitor:
             self._last_event_ts = 0.0
             self._last_sample_at = None
 
+    def set_roi_norm(
+        self, roi: Optional[Sequence[float]]
+    ) -> Optional[Tuple[float, float, float, float]]:
+        with self._lock:
+            if roi is None or len(roi) != 4:
+                self._roi_norm = None
+            else:
+                nx1, ny1, nx2, ny2 = [float(v) for v in roi]
+                nx1, nx2 = max(0.0, min(1.0, min(nx1, nx2))), max(0.0, min(1.0, max(nx1, nx2)))
+                ny1, ny2 = max(0.0, min(1.0, min(ny1, ny2))), max(0.0, min(1.0, max(ny1, ny2)))
+                if (nx2 - nx1) < 0.02 or (ny2 - ny1) < 0.02:
+                    self._roi_norm = None
+                else:
+                    self._roi_norm = (round(nx1, 4), round(ny1, 4), round(nx2, 4), round(ny2, 4))
+            self._source_generation += 1
+            return self._roi_norm
+
+    def get_roi_norm(self) -> Optional[Tuple[float, float, float, float]]:
+        with self._lock:
+            return self._roi_norm
+
     def snapshot(self) -> Dict[str, Any]:
         with self._lock:
             return {
@@ -111,7 +151,16 @@ class FoamMonitor:
         self, frame: np.ndarray, cfg: Dict[str, Any], cooldown: float,
         source_generation: int, started_at: float,
     ) -> None:
-        result = estimate_foam_coverage(frame, cfg, draw_overlay=True)
+        with self._lock:
+            roi_norm = self._roi_norm
+        fh, fw = frame.shape[:2]
+        roi_override = resolve_roi_box_from_norm(roi_norm, fw, fh)
+        result = estimate_foam_coverage(
+            frame,
+            cfg,
+            draw_overlay=True,
+            roi_box_override=roi_override,
+        )
         overlay_path = None
         if result.overlay_bgr is not None and result.error is None:
             out_dir = get_project_root() / "data" / "foam" / "overlays"
