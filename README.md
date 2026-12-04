@@ -56,11 +56,15 @@ Enterprise computer-vision and operational decision-support system for Wastewate
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py --no-gui
+.\.venv\Scripts\python.exe -m uvicorn src.api.server:app --host 127.0.0.1 --port 8000
 ```
 
 - **Overview & Guide**: `http://localhost:8000/`
 - **Live Monitoring Console**: `http://localhost:8000/app`
+
+Run the backend on the Windows computer that has the USB webcam. In the console, open **Video Source**, choose the USB camera, scan for devices, then connect. Use **Run Sample Video** before connecting hardware to check the live feed and the foam overlay. The bundled YOLO ONNX model samples fresh frames about 1.3 times per second. The live feed follows the camera frame rate.
+
+To view the dashboard from a second computer on the same private LAN, bind Uvicorn to the webcam computer's LAN IP instead of `127.0.0.1`. Use that IP in `http://<webcam-computer-ip>:8000/app` on the second computer. Allow port 8000 only on the private network if the firewall blocks it. On the webcam computer, create the administrator account with `.\.venv\Scripts\python.exe -m src.auth.cli create-admin admin` before signing in from the second computer.
 
 ---
 

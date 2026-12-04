@@ -798,6 +798,11 @@
     }
 
     if (!last) {
+      if (elPreview) elPreview.removeAttribute("src");
+      if (elSegHint) elSegHint.style.display = "";
+      [elAvg, elMax, elLevel, elLatency].forEach((el) => {
+        if (el) el.textContent = "—";
+      });
       if (elKpiFoam) elKpiFoam.textContent = "—";
       if (elKpiFoamLevel) elKpiFoamLevel.textContent = foam.enabled ? "Đang chờ hình…" : "Đã tắt";
       if (elStateBanner) elStateBanner.textContent = foam.enabled ? "Đang chờ hình…" : "Đã tắt";
@@ -842,7 +847,10 @@
     if (elAvg) elAvg.textContent = last.ok === false ? "—" : `${cov}%`;
     if (elMax) elMax.textContent = `${foam.session_max_pct ?? cov}%`;
     if (elLevel) elLevel.textContent = foamLevelLabel(level);
-    if (elLatency) elLatency.textContent = last.latency_ms != null ? `${last.latency_ms} ms` : "—";
+    if (elLatency && last.latency_ms != null) {
+      const rate = last.samples_per_sec ? ` · ${last.samples_per_sec} fps AI` : "";
+      elLatency.textContent = `${last.latency_ms} ms${rate}`;
+    }
     if (elRoiTag && Array.isArray(last.roi_box)) {
       elRoiTag.textContent = "Khung bể chữ nhật";
     }
@@ -859,7 +867,7 @@
     if (elStatus) {
       elStatus.textContent = last.error
         ? "Không đo được mức bọt lúc này."
-        : `Tỷ lệ bọt phủ ${cov}% · ${foamLevelLabel(level)}`;
+        : `Bọt phủ ${cov}% · ${foamLevelLabel(level)}${last.backend === "onnx" ? " · YOLO ONNX" : ""}`;
     }
     if (elInsight) {
       elInsight.classList.remove("is-normal", "is-warn", "is-alarm", "is-error");
@@ -1146,6 +1154,9 @@
 
       // Camera State
       isCameraRunning = Boolean(data.camera_active);
+      if (elCamActiveNameTxt) {
+        elCamActiveNameTxt.textContent = isCameraRunning ? (data.camera?.name || "Camera") : "Sẵn sàng";
+      }
       elKpiFps.textContent = data.current_fps ? data.current_fps.toFixed(1) : "0.0";
       elKpiTracks.textContent = data.tracked_persons_count ?? 0;
       applyFoamSnapshot(data.foam);
@@ -1154,7 +1165,7 @@
       const conn = data.camera_connection;
       if (conn && conn.state === "reconnecting") {
         const tries = conn.reconnect_attempts ? ` (lần thử ${conn.reconnect_attempts})` : "";
-        showCamFeedback(`Mất kết nối camera ở xa, đang tự động kết nối lại${tries}...`, "error", 2500);
+        showCamFeedback(`Mất kết nối camera, đang tự động kết nối lại${tries}...`, "error", 2500);
         lastConnState = "reconnecting";
       } else if (conn && conn.state === "connected" && lastConnState === "reconnecting") {
         showCamFeedback("Đã kết nối lại với camera.", "success", 3000);
@@ -1172,6 +1183,7 @@
         }
       } else {
         if (elBtnCamToggleTxt) elBtnCamToggleTxt.textContent = "Bật luồng";
+        if (elVideoStream) elVideoStream.removeAttribute("src");
         if (elOfflineOverlay) elOfflineOverlay.style.display = "flex";
       }
 
@@ -3162,11 +3174,6 @@
   function initDashboard() {
     if (isDashboardInitialized) return;
     isDashboardInitialized = true;
-
-    // Attach stream feed with auth token
-    if (elVideoStream && (!elVideoStream.src || elVideoStream.src === window.location.href)) {
-      elVideoStream.src = buildMjpegUrl();
-    }
 
     connectAlertsWebSocket();
     fetchHistoricalEvents();

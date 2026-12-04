@@ -289,6 +289,7 @@ def main() -> None:
             import src.api.server as srv
             with srv.state_lock:
                 srv.camera_stream = stream
+                srv.external_ingestion_loop = True
                 srv.is_running = True
                 src_name = f"Webcam {args.device_index}" if args.source == "webcam" else (f"RTSP Stream" if args.source == "rtsp" else "Video File")
                 srv.current_camera_info.update({
@@ -322,10 +323,7 @@ def main() -> None:
                 try:
                     import src.api.server as srv
                     with srv.state_lock:
-                        if not srv.is_running:
-                            break
-                        if srv.camera_stream is not None:
-                            active_stream = srv.camera_stream
+                        active_stream = srv.camera_stream if srv.is_running else None
                 except Exception:
                     pass
 
@@ -357,8 +355,8 @@ def main() -> None:
             if not args.no_server:
                 try:
                     import src.api.server as srv
-                    srv.publish_vision_frame(packet.frame)
-                    srv.publish_annotated_frame(annotated_frame)
+                    srv.publish_vision_frame(packet.frame, stream=active_stream)
+                    srv.publish_annotated_frame(annotated_frame, stream=active_stream)
                 except Exception:
                     pass
 
