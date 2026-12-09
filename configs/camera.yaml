@@ -4,11 +4,11 @@ source_type: "video" # "webcam", "rtsp", "video"
 
 webcam:
   device_index: 0
-  width: 1280
-  height: 720
+  width: 640
+  height: 480
   fps: 30
-  api_preference: "dshow" # "dshow" on windows, "v4l2" on linux, or "default"
-  warmup_seconds: 2.0              # chỉ nhận webcam khi đọc được hình trong 2 giây (mở được mà không có hình = đang bị chiếm)
+  api_preference: "msmf"
+  warmup_seconds: 5.0              # chỉ nhận webcam khi đọc được hình trong 2 giây (mở được mà không có hình = đang bị chiếm)
   reopen_after_seconds: 2.0        # không có hình mới sau 2 giây (Zalo / Teams / Camera / Phone Link giành webcam): đóng và mở lại
   max_reconnect_delay_seconds: 10.0  # thử lại sau 0.5 -> 1 -> 2 -> ... tối đa 10 giây
 
